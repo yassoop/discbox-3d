@@ -12,6 +12,8 @@ import {
   Play,
   Repeat,
   Repeat1,
+  RotateCcw,
+  RotateCw,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -66,6 +68,7 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
   const playerStyle = usePlayerStore((s) => s.playerStyle);
 
   const stepFocus = usePlayerStore((s) => s.stepFocus);
+  const setFocusedIndex = usePlayerStore((s) => s.setFocusedIndex);
   const selectAndLoadTrack = usePlayerStore((s) => s.selectAndLoadTrack);
   const toggleFavorite = usePlayerStore((s) => s.toggleFavorite);
   const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
@@ -81,6 +84,21 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
   const toggleLyricsMode = usePlayerStore((s) => s.toggleLyricsMode);
 
   const [idleHidden, setIdleHidden] = useState(false);
+  const [scrubDraft, setScrubDraft] = useState<number | null>(null);
+  const [hoverSeek, setHoverSeek] = useState<{ time: number; pct: number } | null>(null);
+
+  const canSeek = Boolean(seatedTrackId) && duration > 0;
+  const displayedTime = scrubDraft !== null ? scrubDraft : currentTime;
+  const scrubPct = duration > 0 ? Math.max(0, Math.min(100, (displayedTime / duration) * 100)) : 0;
+  const volumePct = muted ? 0 : Math.max(0, Math.min(100, volume * 100));
+
+  const skipBySeconds = (delta: number) => {
+    if (!canSeek) return;
+    const base = scrubDraft !== null ? scrubDraft : currentTime;
+    const next = Math.max(0, Math.min(duration, base + delta));
+    setScrubDraft(null);
+    requestSeek(next);
+  };
 
   // Auto-hide bottom control bar after 4s of mouse/keyboard inactivity when enabled
   useEffect(() => {
@@ -167,59 +185,81 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
       )}
 
       <div className={`nxe-bottom-stack ${isDockHidden ? 'dock-hidden' : ''}`}>
-        {/* Focused Shelf Case Callout Banner */}
+        {/* Focused Shelf Case Callout Banner + Fast-Jump Shelf Slider */}
         {cameraMode === 'shelf' && focusedTrack && phase === 'IDLE_SHELF' && (
           <div className="nxe-focus-callout">
-            <button
-              type="button"
-              className="nxe-nav-arrow"
-              onClick={() => stepFocus(-1)}
-              disabled={focusedIndex <= 0}
-              aria-label="Previous case"
-            >
-              <ChevronLeft size={18} />
-            </button>
+            <div className="nxe-focus-top-row">
+              <button
+                type="button"
+                className="nxe-nav-arrow"
+                onClick={() => stepFocus(-1)}
+                disabled={focusedIndex <= 0}
+                aria-label="Previous case"
+              >
+                <ChevronLeft size={18} />
+              </button>
 
-            <button
-              type="button"
-              className={`nxe-nav-arrow ${focusedIsFav ? 'star-active' : ''}`}
-              onClick={() => toggleFavorite(focusedTrack.id)}
-              title={focusedIsFav ? 'Remove from Favorites' : 'Star as Favorite'}
-            >
-              <Star size={15} fill={focusedIsFav ? '#f59e0b' : 'none'} />
-            </button>
+              <button
+                type="button"
+                className={`nxe-nav-arrow ${focusedIsFav ? 'star-active' : ''}`}
+                onClick={() => toggleFavorite(focusedTrack.id)}
+                title={focusedIsFav ? 'Remove from Favorites' : 'Star as Favorite'}
+              >
+                <Star size={15} fill={focusedIsFav ? '#f59e0b' : 'none'} />
+              </button>
 
-            <button
-              type="button"
-              className="nxe-focus-info"
-              onClick={() => selectAndLoadTrack(focusedTrack.id)}
-              title="Click to open this 3D case and place disc on player"
-            >
-              <span className="nxe-focus-title">{focusedTrack.title}</span>
-              <span className="nxe-focus-meta">
-                {focusedTrack.artist} &middot; #{focusedIndex + 1} / {filtered.length} &middot;{' '}
-                <strong>Click or Enter to play</strong> &middot; Right-click for cover
-              </span>
-            </button>
+              <button
+                type="button"
+                className="nxe-focus-info"
+                onClick={() => selectAndLoadTrack(focusedTrack.id)}
+                title="Click to open this 3D case and place disc on player"
+              >
+                <span className="nxe-focus-title">{focusedTrack.title}</span>
+                <span className="nxe-focus-meta">
+                  {focusedTrack.artist} &middot; #{focusedIndex + 1} / {filtered.length} &middot;{' '}
+                  <strong>Click or Enter to play</strong> &middot; Right-click for cover
+                </span>
+              </button>
 
-            <button
-              type="button"
-              className="nxe-nav-arrow"
-              onClick={() => onSetCustomCover(focusedTrack.id)}
-              title="Set custom cover image for this case"
-            >
-              <ImagePlus size={14} />
-            </button>
+              <button
+                type="button"
+                className="nxe-nav-arrow"
+                onClick={() => onSetCustomCover(focusedTrack.id)}
+                title="Set custom cover image for this case"
+              >
+                <ImagePlus size={14} />
+              </button>
 
-            <button
-              type="button"
-              className="nxe-nav-arrow"
-              onClick={() => stepFocus(1)}
-              disabled={focusedIndex >= filtered.length - 1}
-              aria-label="Next case"
-            >
-              <ChevronRight size={18} />
-            </button>
+              <button
+                type="button"
+                className="nxe-nav-arrow"
+                onClick={() => stepFocus(1)}
+                disabled={focusedIndex >= filtered.length - 1}
+                aria-label="Next case"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+
+            {filtered.length > 1 && (
+              <div className="nxe-shelf-scrubber-row" title="Drag or click to jump across your 3D shelf">
+                <span className="nxe-shelf-edge">1</span>
+                <input
+                  type="range"
+                  className="nxe-slider shelf-slider"
+                  min={0}
+                  max={filtered.length - 1}
+                  step={1}
+                  value={Math.min(focusedIndex, filtered.length - 1)}
+                  style={{
+                    ['--slider-pct' as string]: `${(focusedIndex / Math.max(1, filtered.length - 1)) * 100}%`,
+                  }}
+                  aria-label="Jump across 3D disc shelf"
+                  onChange={(e) => setFocusedIndex(Number(e.target.value))}
+                />
+                <span className="nxe-shelf-edge">{filtered.length}</span>
+              </div>
+            )}
           </div>
         )}
 
@@ -285,11 +325,33 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
               </button>
               <button
                 type="button"
+                className="dock-ctrl dock-skip-sec"
+                onClick={() => skipBySeconds(-10)}
+                disabled={!canSeek}
+                title="Jump Back 10s (Shift+← or ,)"
+                aria-label="Jump back 10 seconds"
+              >
+                <RotateCcw size={14} />
+                <span>10</span>
+              </button>
+              <button
+                type="button"
                 className={`dock-play-orb ${activeRemoteAction === 'play' ? 'remote-focused' : ''}`}
                 onClick={togglePlayPause}
                 title="Play / Pause (Space)"
               >
                 {isPlaying ? <Pause size={20} /> : <Play size={20} style={{ marginLeft: 2 }} />}
+              </button>
+              <button
+                type="button"
+                className="dock-ctrl dock-skip-sec"
+                onClick={() => skipBySeconds(10)}
+                disabled={!canSeek}
+                title="Jump Forward 10s (Shift+→ or .)"
+                aria-label="Jump forward 10 seconds"
+              >
+                <RotateCw size={14} />
+                <span>10</span>
               </button>
               <button
                 type="button"
@@ -319,17 +381,50 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
             </div>
 
             <div className="dock-scrub-row">
-              <span className="dock-time">{formatTime(currentTime)}</span>
-              <input
-                type="range"
-                className="nxe-slider scrub-slider"
-                min={0}
-                max={duration > 0 ? duration : 1}
-                step={0.1}
-                value={Math.min(currentTime, duration > 0 ? duration : 1)}
-                disabled={!seatedTrackId || duration <= 0}
-                onChange={(e) => requestSeek(Number(e.target.value))}
-              />
+              <span className="dock-time">{formatTime(displayedTime)}</span>
+              <div
+                className="dock-scrub-track-wrap"
+                onPointerMove={(e) => {
+                  if (!canSeek) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                  setHoverSeek({ time: ratio * duration, pct: ratio * 100 });
+                }}
+                onPointerLeave={() => setHoverSeek(null)}
+              >
+                {hoverSeek && canSeek && (
+                  <span className="dock-scrub-tooltip" style={{ left: `${hoverSeek.pct}%` }}>
+                    {formatTime(hoverSeek.time)}
+                  </span>
+                )}
+                <input
+                  type="range"
+                  className="nxe-slider scrub-slider"
+                  min={0}
+                  max={duration > 0 ? duration : 1}
+                  step={0.1}
+                  value={Math.min(displayedTime, duration > 0 ? duration : 1)}
+                  style={{ ['--slider-pct' as string]: `${scrubPct}%` }}
+                  disabled={!canSeek}
+                  aria-label="Seek track timeline"
+                  onPointerDown={(e) => {
+                    if (!canSeek) return;
+                    setScrubDraft(Number(e.currentTarget.value));
+                  }}
+                  onChange={(e) => {
+                    const nextVal = Number(e.target.value);
+                    setScrubDraft(nextVal);
+                    requestSeek(nextVal);
+                  }}
+                  onPointerUp={(e) => {
+                    if (!canSeek) return;
+                    const nextVal = Number(e.currentTarget.value);
+                    setScrubDraft(null);
+                    requestSeek(nextVal);
+                  }}
+                  onBlur={() => setScrubDraft(null)}
+                />
+              </div>
               <span className="dock-time">{formatTime(duration)}</span>
             </div>
           </div>
@@ -374,6 +469,8 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
               max={1}
               step={0.01}
               value={muted ? 0 : volume}
+              style={{ ['--slider-pct' as string]: `${volumePct}%` }}
+              aria-label="Volume"
               onChange={(e) => setVolume(Number(e.target.value))}
             />
             <button

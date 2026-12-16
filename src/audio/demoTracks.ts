@@ -240,8 +240,17 @@ export class DemoAudioSynth {
     }
   }
 
+  seek(seconds: number): void {
+    const clamped = Math.max(0, Math.min(90, seconds));
+    this.elapsedSec = clamped;
+    this.startTimeMs = Date.now();
+    this.step = Math.floor(clamped / 0.42);
+  }
+
   start(trackId: string, volume: number): void {
-    this.stop();
+    const isSameTrack = this.activeTrackId === trackId;
+    const resumeOffset = isSameTrack ? this.getElapsed() : 0;
+    this.pause();
     if (typeof window === 'undefined' || !window.AudioContext) return;
 
     if (!this.ctx) {
@@ -258,9 +267,9 @@ export class DemoAudioSynth {
     }
 
     this.activeTrackId = trackId;
-    this.elapsedSec = 0;
+    this.elapsedSec = resumeOffset;
     this.startTimeMs = Date.now();
-    this.step = 0;
+    this.step = Math.floor(resumeOffset / 0.42);
     this.setVolume(volume);
 
     const chordsByTrack: Record<string, number[][]> = {

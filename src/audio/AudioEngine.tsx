@@ -358,14 +358,26 @@ export function AudioEngine() {
     audio.volume = muted ? 0 : volume;
   }, [volume, muted]);
 
-  // Apply explicit seek requests
+  // Apply explicit seek requests (for both real local audio AND built-in demo discs)
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio || seekRequest === null) return;
+    if (seekRequest === null) return;
+    const st = usePlayerStore.getState();
     if (Number.isFinite(seekRequest)) {
-      audio.currentTime = seekRequest;
+      if (isDemoTrackId(st.seatedTrackId)) {
+        const clamped = Math.max(0, Math.min(90, seekRequest));
+        demoAudioSynth.seek(clamped);
+        st.setPlaybackClock(clamped, 90);
+      } else {
+        const audio = audioRef.current;
+        if (audio) {
+          const maxDur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : st.duration;
+          const clamped = maxDur > 0 ? Math.max(0, Math.min(maxDur, seekRequest)) : Math.max(0, seekRequest);
+          audio.currentTime = clamped;
+          st.setPlaybackClock(clamped, maxDur);
+        }
+      }
     }
-    usePlayerStore.getState().clearSeekRequest();
+    st.clearSeekRequest();
   }, [seekRequest]);
 
   return null;

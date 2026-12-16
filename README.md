@@ -89,8 +89,11 @@ Grab the latest installers from **[GitHub Releases](https://github.com/yassoop/d
 | Key | Action |
 |---|---|
 | `←` / `→` or Mouse Wheel | Flip through 3D disc cases |
+| `PageUp` / `PageDown` · `Home` / `End` | Fast-jump ±10 cases or first/last case on the 3D shelf |
 | `Enter` or Click Focused Case | Open 3D case & drop disc onto player |
 | `Space` | Play / Pause |
+| `Shift+←` / `Shift+→` or `,` / `.` | Jump back / forward 10 seconds |
+| `0`–`9` | Jump to 0%–90% of the current track |
 | `L` | Glide camera to / from the 3D Lyrics Board |
 | `M` | Toggle Always-on-Top Mini Desk Widget |
 | `Tab` | Switch between 3D Shelf View & Close-Up Player View |

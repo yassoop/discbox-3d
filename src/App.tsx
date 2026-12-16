@@ -283,6 +283,70 @@ export function App() {
         return;
       }
 
+      // Song timeline quick-jump shortcuts: Shift+←/→ or ,/. (±10s), 0-9 (0%..90%)
+      if (
+        (e.shiftKey && e.key === 'ArrowRight') ||
+        e.key === '.' ||
+        e.key === '>'
+      ) {
+        if (store.seatedTrackId && store.duration > 0) {
+          e.preventDefault();
+          store.requestSeek(Math.min(store.duration, store.currentTime + 10));
+          return;
+        }
+      }
+      if (
+        (e.shiftKey && e.key === 'ArrowLeft') ||
+        e.key === ',' ||
+        e.key === '<'
+      ) {
+        if (store.seatedTrackId && store.duration > 0) {
+          e.preventDefault();
+          store.requestSeek(Math.max(0, store.currentTime - 10));
+          return;
+        }
+      }
+      if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (store.seatedTrackId && store.duration > 0) {
+          e.preventDefault();
+          store.requestSeek((Number(e.key) / 10) * store.duration);
+          return;
+        }
+      }
+
+      // Fast 3D shelf jumps: PageUp/PageDown (±10 cases), Home/End (first/last case)
+      if (e.key === 'PageDown') {
+        e.preventDefault();
+        store.stepFocus(10);
+        return;
+      }
+      if (e.key === 'PageUp') {
+        e.preventDefault();
+        store.stepFocus(-10);
+        return;
+      }
+      if (e.key === 'Home') {
+        e.preventDefault();
+        store.setFocusedIndex(0);
+        return;
+      }
+      if (e.key === 'End') {
+        e.preventDefault();
+        const filtered = getFilteredTracks(
+          store.tracks,
+          store.searchQuery,
+          store.selectedFolder,
+          {
+            favoritesOnly: store.favoritesOnly,
+            favoriteIds: store.favoriteIds,
+            sortBy: store.sortBy,
+            playHistory: store.playHistory,
+          }
+        );
+        store.setFocusedIndex(Math.max(0, filtered.length - 1));
+        return;
+      }
+
       // Horizontal D-Pad & OK / Enter
       if (e.key === 'ArrowRight') {
         e.preventDefault();
