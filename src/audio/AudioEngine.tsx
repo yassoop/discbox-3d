@@ -162,7 +162,7 @@ export function AudioEngine() {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
       artist: track.artist,
-      album: track.album || 'X360 Disc Library',
+      album: track.album || 'DiscBox 3D Library',
       artwork,
     });
     navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';

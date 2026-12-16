@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="/home/yassir/Projects/xbox-disc-player"
-OUT_DIR="${1:-/run/media/yassir/FBDB-1C14/X360-Disc-Player-Android}"
+OUT_DIR="${1:-/run/media/yassir/FBDB-1C14/DiscBox-3D-Android}"
 USB_CACHE="/run/media/yassir/FBDB-1C14/.android-build-cache"
 TOOL_DIR="/tmp/android-toolchain"
 JDK_DIR="$TOOL_DIR/jdk17"
@@ -148,13 +148,13 @@ EOF
 
 build_variant "phone" "false" \
   "$PROJECT_ROOT/android-native/AndroidManifest.phone.xml" \
-  "" \
-  "X360-Disc-Player-Phone.apk"
+  "com.yassoop.discbox3d" \
+  "DiscBox-3D-Phone.apk"
 
 build_variant "tv" "true" \
   "$PROJECT_ROOT/android-native/AndroidManifest.tv.xml" \
-  "com.yassir.x360discplayer.tv" \
-  "X360-Disc-Player-AndroidTV.apk"
+  "com.yassoop.discbox3d.tv" \
+  "DiscBox-3D-AndroidTV.apk"
 
 echo "=== Cleaning up /tmp/android-toolchain ==="
 rm -rf "$TOOL_DIR"

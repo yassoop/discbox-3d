@@ -38,7 +38,7 @@ async function fetchWithRetry(
       const res = await fetchImpl(url, {
         signal: controller.signal,
         headers: {
-          'User-Agent': 'X360DiscPlayer/1.1',
+          'User-Agent': 'DiscBox3D/1.5',
         },
       });
       clearTimeout(timer);

@@ -40,7 +40,7 @@ export interface BackdropOption {
 export const BACKDROP_OPTIONS: BackdropOption[] = [
   {
     id: 'nxe',
-    label: 'Xbox NXE',
+    label: 'Lime Studio',
     swatchLight: 'linear-gradient(135deg, #f0f6fa, #7de31e)',
     swatchDark: 'linear-gradient(135deg, #0d1612, #6ee016)',
   },
@@ -75,7 +75,7 @@ export const CASE_STYLE_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { id: 'xbox360', label: 'Xbox 360 Box', description: 'Lime-green NXE game case & CD' },
+  { id: 'xbox360', label: '2006 Lime Case', description: 'Glossy lime-green retro disc case & CD' },
   { id: 'jewel', label: 'Classic CD Jewel', description: 'Clear crystal jewel box & silver CD' },
   { id: 'vinyl', label: 'Classic Vinyl LP', description: 'Cardboard record sleeve & 12" LP' },
 ];
@@ -85,7 +85,7 @@ export const PLAYER_STYLE_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { id: 'xbox_cd', label: 'Xbox 360 Deck', description: 'Glossy disc player & 3D spectrum ring' },
+  { id: 'xbox_cd', label: 'Orbit Disc Deck', description: 'Glossy disc player & 3D spectrum ring' },
   {
     id: 'turntable',
     label: 'Classic Turntable',
@@ -98,9 +98,9 @@ export const ROOM_SCENE_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { id: 'studio', label: 'NXE Studio', description: 'Clean reflective gallery' },
+  { id: 'studio', label: 'Studio Stage', description: 'Clean reflective gallery' },
   { id: 'lofi_desk', label: 'Rainy Lo-Fi Desk', description: 'Walnut desk, lamp & falling rain' },
-  { id: 'retro_2006', label: '2006 CRT Lounge', description: 'Retro CRT TV & Xbox 360 tower' },
+  { id: 'retro_2006', label: '2006 CRT Lounge', description: 'Retro CRT TV & 2006 white tower' },
 ];
 
 export interface ThemePreset {
@@ -115,7 +115,7 @@ export interface ThemePreset {
 export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'classic-nxe',
-    label: 'Classic Xbox 360',
+    label: '2006 Classic Lime',
     caseStyle: 'xbox360',
     playerStyle: 'xbox_cd',
     colorMode: 'light',
@@ -123,7 +123,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'midnight-360',
-    label: 'Midnight 360',
+    label: 'Midnight Lime',
     caseStyle: 'xbox360',
     playerStyle: 'xbox_cd',
     colorMode: 'dark',

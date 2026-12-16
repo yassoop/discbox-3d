@@ -65,13 +65,15 @@ def draw_orb_icon(size):
                 g = 152 + hl * 98
                 b = 14 + hl * 90
 
-                # Subtle glossy X cross sheen
-                diag1 = abs(dx - dy)
-                diag2 = abs(dx + dy)
-                if (diag1 < size * 0.045 or diag2 < size * 0.045) and dist > r_hole * 1.3 and dist < r_orb * 0.9:
+                # Glossy concentric optical disc ring + soft prism highlight (original DiscBox 3D mark)
+                if abs(dist - r_orb * 0.68) < size * 0.022:
                     r = min(255, r + 95)
                     g = min(255, g + 95)
                     b = min(255, b + 95)
+                elif abs(dx + dy * 0.65) < size * 0.06 and dist > r_hole * 1.45 and dist < r_orb * 0.92:
+                    r = min(255, r + 42)
+                    g = min(255, g + 48)
+                    b = min(255, b + 36)
 
                 if dist <= r_hole * 1.45:
                     r, g, b = 232, 240, 247
@@ -115,8 +117,10 @@ def draw_tv_banner(w=320, h=180):
                 r = 46 + hl * 175
                 g = 152 + hl * 98
                 b = 14 + hl * 95
-                if (abs(dx - dy) < 7 or abs(dx + dy) < 7) and dist > r_hole * 1.3 and dist < r_orb * 0.9:
+                if abs(dist - r_orb * 0.68) < 2.8:
                     r, g, b = min(255, r + 95), min(255, g + 95), min(255, b + 95)
+                elif abs(dx + dy * 0.65) < 9 and dist > r_hole * 1.45 and dist < r_orb * 0.92:
+                    r, g, b = min(255, r + 42), min(255, g + 48), min(255, b + 36)
                 if dist <= r_hole * 1.4:
                     r, g, b = 232, 240, 248
                 if dist <= r_hole * 0.65:

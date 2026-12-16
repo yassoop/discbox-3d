@@ -22,7 +22,7 @@ export const DEMO_TRACKS: Track[] = [
     folderName: 'Demo Crate',
     rootFolder: 'Built-in Demo',
     title: 'Emerald Horizon',
-    artist: 'NXE Synth Collective',
+    artist: 'DiscBox Synth Collective',
     album: 'Demo Crate',
     duration: 90,
     mtimeMs: 2,
@@ -56,13 +56,13 @@ export function getDemoLyrics(trackId: string): TrackLyrics {
       synced: true,
       instrumental: false,
       source: 'lrc-file',
-      plainText: 'Drop the needle down...\nWatch the walnut platter spin\nMidnight lo-fi glow\nWelcome to X360 Disc Player',
+      plainText: 'Drop the needle down...\nWatch the walnut platter spin\nMidnight lo-fi glow\nWelcome to DiscBox 3D',
       lines: [
         { time: 1.0, text: 'Drop the needle onto the groove...' },
         { time: 5.5, text: 'Watch the warm platter spin in 3D' },
         { time: 10.0, text: 'No flat playlists — just tactile sound' },
         { time: 15.0, text: 'Add your own music folder anytime in Top Bar' },
-        { time: 20.5, text: 'Welcome to X360 Disc Player ♪' },
+        { time: 20.5, text: 'Welcome to DiscBox 3D ♪' },
       ],
     };
   }

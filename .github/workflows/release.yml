@@ -40,7 +40,7 @@ jobs:
         run: node scripts/build-linux-portable.mjs --out-dir ./release
       - uses: actions/upload-artifact@v4
         with:
-          name: X360-Disc-Player-Linux-All-Distros
+          name: DiscBox-3D-Linux-All-Distros
           path: |
             release/*.AppImage
             release/*.deb
@@ -77,7 +77,7 @@ jobs:
         run: npx --yes electron-builder@25.1.8 --win nsis portable --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: X360-Disc-Player-Windows-x64
+          name: DiscBox-3D-Windows-x64
           path: |
             release/*.exe
       - name: Attach Windows packages to GitHub Release
@@ -106,7 +106,7 @@ jobs:
         run: npx --yes electron-builder@25.1.8 --mac dmg zip --arm64 --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: X360-Disc-Player-macOS
+          name: DiscBox-3D-macOS
           path: |
             release/*.dmg
             release/*.zip

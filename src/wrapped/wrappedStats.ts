@@ -342,7 +342,7 @@ export async function exportWrappedPosterPng(report: WrappedReport): Promise<voi
   // Header Badge
   ctx.fillStyle = '#8ef22e';
   ctx.font = '900 34px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(`X360 DISC WRAPPED · ${report.year}`, 78, 128);
+  ctx.fillText(`DISCBOX WRAPPED · ${report.year}`, 78, 128);
 
   // Hero Cover Art of #1 Disc
   const hero = report.topTracks[0];
@@ -381,7 +381,7 @@ export async function exportWrappedPosterPng(report: WrappedReport): Promise<voi
   ctx.fillStyle = '#9cf542';
   ctx.font = '800 32px "Segoe UI", system-ui, sans-serif';
   ctx.fillText(
-    `ACHIEVEMENT UNLOCKED · +${report.persona.gamerscore}G · ${report.persona.peakWindow.toUpperCase()}`,
+    `BADGE UNLOCKED · +${report.persona.gamerscore} PTS · ${report.persona.peakWindow.toUpperCase()}`,
     W / 2,
     802
   );
@@ -435,13 +435,13 @@ export async function exportWrappedPosterPng(report: WrappedReport): Promise<voi
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
   ctx.font = '800 30px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('SPUN ON X360 DISC PLAYER', W / 2, 1810);
+  ctx.fillText('SPUN ON DISCBOX 3D', W / 2, 1810);
   ctx.fillStyle = '#8ef22e';
   ctx.font = '600 24px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('3D Xbox Cases · Classic Vinyl Turntable · Synced 3D Lyrics', W / 2, 1852);
+  ctx.fillText('3D Physical Disc Cases · Vintage Turntable · Synced 3D Lyrics', W / 2, 1852);
 
   const link = document.createElement('a');
-  link.download = `X360-Disc-Wrapped-${report.year}.png`;
+  link.download = `DiscBox-3D-Wrapped-${report.year}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }

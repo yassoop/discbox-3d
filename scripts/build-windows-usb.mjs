@@ -14,7 +14,7 @@ const outFlagIdx = args.indexOf('--out-dir');
 const outDir =
   outFlagIdx >= 0 && args[outFlagIdx + 1]
     ? path.resolve(args[outFlagIdx + 1])
-    : '/run/media/yassir/FBDB-1C14/X360-Disc-Player-Windows';
+    : '/run/media/yassir/FBDB-1C14/DiscBox-3D-Windows';
 
 // Read exact installed Electron version so ABI & APIs match 100%
 const electronPkg = JSON.parse(
@@ -22,12 +22,12 @@ const electronPkg = JSON.parse(
 );
 const electronVersion = electronPkg.version;
 
-const tmpWork = '/tmp/x360-win-build';
+const tmpWork = '/tmp/discbox-win-build';
 const zipPath = path.join(tmpWork, `electron-v${electronVersion}-win32-x64.zip`);
-const stageDir = path.join(tmpWork, 'X360-Disc-Player-Windows-x64');
+const stageDir = path.join(tmpWork, 'DiscBox-3D-Windows-x64');
 const appDir = path.join(stageDir, 'resources', 'app');
 
-console.log(`Packaging X360 Disc Player for Windows x64 (Electron v${electronVersion})...`);
+console.log(`Packaging DiscBox 3D for Windows x64 (Electron v${electronVersion})...`);
 await fsp.mkdir(tmpWork, { recursive: true });
 
 // 1. Download official Electron Windows x64 prebuilt binary zip to /tmp (RAM-backed, saves /home space)
@@ -44,10 +44,10 @@ await fsp.rm(stageDir, { recursive: true, force: true });
 await fsp.mkdir(stageDir, { recursive: true });
 execFileSync('unzip', ['-q', zipPath, '-d', stageDir]);
 
-// Rename electron.exe -> X360 Disc Player.exe
+// Rename electron.exe -> DiscBox 3D.exe
 await fsp.rename(
   path.join(stageDir, 'electron.exe'),
-  path.join(stageDir, 'X360 Disc Player.exe')
+  path.join(stageDir, 'DiscBox 3D.exe')
 );
 
 // Remove default_app.asar so Electron boots resources/app directly
@@ -100,9 +100,9 @@ console.log(`Bundled ${visited.size} pure-JS runtime packages for Windows main p
 await fsp.writeFile(
   path.join(stageDir, 'README-WINDOWS.txt'),
   [
-    'X360 Disc Player — Portable Windows x64 Edition',
-    '================================================',
-    '1. Double-click "X360 Disc Player.exe" to launch.',
+    'DiscBox 3D — Portable Windows x64 Edition',
+    '=========================================',
+    '1. Double-click "DiscBox 3D.exe" to launch.',
     '2. On first launch it automatically scans your Windows Music folder (%USERPROFILE%\\Music).',
     '   Click "Folders" in the top bar anytime to add any other music folder!',
     '3. Click "TV Box" in the top bar to stream your library to an Android TV Box over Wi-Fi.',
@@ -116,8 +116,8 @@ await fsp.writeFile(
 
 // 4. Write BOTH ready-to-run folder AND portable .zip to outDir
 await fsp.mkdir(outDir, { recursive: true });
-const finalFolder = path.join(outDir, 'X360-Disc-Player-Windows-x64');
-const finalZip = path.join(outDir, 'X360-Disc-Player-Windows-x64.zip');
+const finalFolder = path.join(outDir, 'DiscBox-3D-Windows-x64');
+const finalZip = path.join(outDir, 'DiscBox-3D-Windows-x64.zip');
 
 await fsp.rm(finalFolder, { recursive: true, force: true });
 await fsp.rm(finalZip, { force: true });
@@ -126,7 +126,7 @@ console.log(`Copying portable Windows app folder to ${finalFolder}...`);
 await fsp.cp(stageDir, finalFolder, { recursive: true });
 
 console.log(`Creating portable zip ${finalZip}...`);
-execFileSync('zip', ['-rq', finalZip, 'X360-Disc-Player-Windows-x64'], { cwd: tmpWork });
+execFileSync('zip', ['-rq', finalZip, 'DiscBox-3D-Windows-x64'], { cwd: tmpWork });
 
 // Clean up /tmp staging folder (keep /tmp zip or clean fully)
 await fsp.rm(tmpWork, { recursive: true, force: true });

@@ -124,7 +124,7 @@ export function WrappedModal() {
           <div className="wrapped-slide">
             <div className="wrapped-kicker">
               <Sparkles size={15} />
-              <span>X360 DISC WRAPPED · {report.year}</span>
+              <span>DISCBOX WRAPPED · {report.year}</span>
             </div>
             <div className="wrapped-spinning-emblem">
               {heroTrack?.track.coverUrl ? (
@@ -244,7 +244,7 @@ export function WrappedModal() {
               <Trophy size={34} />
             </div>
             <div className="wrapped-kicker">
-              ACHIEVEMENT UNLOCKED · +{report.persona.gamerscore}G
+              BADGE UNLOCKED · +{report.persona.gamerscore} PTS
             </div>
             <h1 className="wrapped-hero-title">{report.persona.title}</h1>
             <p className="wrapped-lead">{report.persona.tagline}</p>
@@ -266,11 +266,11 @@ export function WrappedModal() {
                   )}
                 </div>
                 <div>
-                  <div className="wp-year">X360 WRAPPED {report.year}</div>
+                  <div className="wp-year">DISCBOX WRAPPED {report.year}</div>
                   <div className="wp-persona">{report.persona.title}</div>
                   <div className="wp-stats">
                     {report.totalMinutes} min &middot; {report.totalDiscsInCrate} discs &middot;{' '}
-                    +{report.persona.gamerscore}G
+                    +{report.persona.gamerscore} PTS
                   </div>
                 </div>
               </div>
@@ -281,7 +281,7 @@ export function WrappedModal() {
                   </li>
                 ))}
               </ol>
-              <div className="wp-footer">SPUN ON X360 DISC PLAYER</div>
+              <div className="wp-footer">SPUN ON DISCBOX 3D</div>
             </div>
 
             <button

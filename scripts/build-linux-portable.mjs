@@ -13,7 +13,7 @@ const outFlagIdx = args.indexOf('--out-dir');
 const outDir =
   outFlagIdx >= 0 && args[outFlagIdx + 1]
     ? path.resolve(args[outFlagIdx + 1])
-    : '/run/media/yassir/FBDB-1C14/X360-Disc-Player-Linux';
+    : '/run/media/yassir/FBDB-1C14/DiscBox-3D-Linux';
 
 const rootPkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
 const electronDist = path.join(projectRoot, 'node_modules/electron/dist');
@@ -21,8 +21,8 @@ if (!fs.existsSync(path.join(electronDist, 'electron'))) {
   throw new Error('Linux Electron binary not found at node_modules/electron/dist/electron');
 }
 
-const folderName = `X360-Disc-Player-${rootPkg.version}-Linux-x64`;
-const tmpWork = '/tmp/x360-linux-build';
+const folderName = `DiscBox-3D-${rootPkg.version}-Linux-x64`;
+const tmpWork = '/tmp/discbox-linux-build';
 const stageDir = path.join(tmpWork, folderName);
 const appDir = path.join(stageDir, 'resources', 'app');
 
@@ -32,7 +32,7 @@ await fsp.mkdir(stageDir, { recursive: true });
 
 // 1. Copy local Linux Electron runtime into /tmp (preserves symlinks & permissions)
 execFileSync('cp', ['-a', `${electronDist}/.`, stageDir]);
-await fsp.rename(path.join(stageDir, 'electron'), path.join(stageDir, 'x360-disc-player-bin'));
+await fsp.rename(path.join(stageDir, 'electron'), path.join(stageDir, 'discbox-3d-bin'));
 await fsp.rm(path.join(stageDir, 'resources', 'default_app.asar'), { force: true });
 
 // 2. Copy built dist/, dist-electron/, minimal package.json, icon, and pure-JS runtime deps
@@ -85,12 +85,12 @@ console.log(`Bundled ${visited.size} pure-JS runtime packages for Linux main pro
 const launcherScript = `#!/usr/bin/env bash
 set -euo pipefail
 DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-exec "$DIR/x360-disc-player-bin" \\
+exec "$DIR/discbox-3d-bin" \\
   --ozone-platform-hint=auto \\
   --no-sandbox \\
   "$@"
 `;
-const launcherPath = path.join(stageDir, 'x360-disc-player');
+const launcherPath = path.join(stageDir, 'discbox-3d');
 await fsp.writeFile(launcherPath, launcherScript, { mode: 0o755 });
 
 // 4. One-click desktop menu installer for any Linux distro (GNOME, KDE, XFCE, Hyprland, etc.)
@@ -99,34 +99,34 @@ set -euo pipefail
 DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/512x512/apps"
 if [ -f "$DIR/icon.png" ]; then
-  cp "$DIR/icon.png" "$HOME/.local/share/icons/hicolor/512x512/apps/x360-disc-player.png"
+  cp "$DIR/icon.png" "$HOME/.local/share/icons/hicolor/512x512/apps/discbox-3d.png"
 fi
-cat > "$HOME/.local/share/applications/x360-disc-player.desktop" <<EOF
+cat > "$HOME/.local/share/applications/discbox-3d.desktop" <<EOF
 [Desktop Entry]
-Name=X360 Disc Player
-Comment=Tactile 3D Xbox 360 NXE & Vintage Turntable Music Player
-Exec="$DIR/x360-disc-player" %U
-Icon=x360-disc-player
+Name=DiscBox 3D
+Comment=Tactile 3D Physical Disc Shelf & Vintage Turntable Music Player
+Exec="$DIR/discbox-3d" %U
+Icon=discbox-3d
 Terminal=false
 Type=Application
 Categories=AudioVideo;Audio;Player;
-StartupWMClass=xbox-disc-player
+StartupWMClass=discbox-3d
 EOF
-chmod +x "$HOME/.local/share/applications/x360-disc-player.desktop"
+chmod +x "$HOME/.local/share/applications/discbox-3d.desktop"
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
-echo "Installed X360 Disc Player to your application menu!"
+echo "Installed DiscBox 3D to your application menu!"
 `;
 await fsp.writeFile(path.join(stageDir, 'install-desktop.sh'), desktopInstaller, { mode: 0o755 });
 
 await fsp.writeFile(
   path.join(stageDir, 'README-LINUX.txt'),
   [
-    'X360 Disc Player — Universal Portable Linux x64 Edition',
-    '=======================================================',
+    'DiscBox 3D — Universal Portable Linux x64 Edition',
+    '=================================================',
     'Works on Ubuntu, Debian, Fedora, Arch, Manjaro, Mint, Pop!_OS, openSUSE, SteamOS & more.',
     '',
     'Run directly:',
-    '  ./x360-disc-player',
+    '  ./discbox-3d',
     '',
     'Add to your Linux application menu (GNOME / KDE / XFCE / Cinnamon):',
     '  ./install-desktop.sh',
@@ -140,7 +140,7 @@ await fsp.writeFile(
 
 // 5. Pack .tar.gz into outDir
 await fsp.mkdir(outDir, { recursive: true });
-const outTarball = path.join(outDir, `X360-Disc-Player-${rootPkg.version}-Linux-Portable-x64.tar.gz`);
+const outTarball = path.join(outDir, `DiscBox-3D-${rootPkg.version}-Linux-Portable-x64.tar.gz`);
 await fsp.rm(outTarball, { force: true });
 
 console.log(`Compressing ${outTarball}...`);

@@ -1,10 +1,10 @@
 {
-  "name": "xbox-disc-player",
-  "version": "1.5.0",
-  "description": "Classic Xbox 360 NXE 3D Disc Music Player",
+  "name": "discbox-3d",
+  "version": "1.5.1",
+  "description": "Tactile 3D Physical Disc Shelf & Vintage Turntable Music Player",
   "author": "yassoop",
   "license": "MIT",
-  "homepage": "https://github.com/yassoop/x360-disc-player",
+  "homepage": "https://github.com/yassoop/discbox-3d",
   "main": "dist-electron/main.mjs",
   "type": "module",
   "scripts": {

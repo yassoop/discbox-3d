@@ -27,7 +27,7 @@ export function MiniWidgetHud({ onExitMiniWidget }: MiniWidgetHudProps) {
     <div className="mini-widget-hud">
       <div className="mini-widget-top">
         <span className="mini-widget-title">
-          {activeTrack ? activeTrack.title : 'X360 Mini Deck'}
+          {activeTrack ? activeTrack.title : 'DiscBox Mini Deck'}
         </span>
         <button
           type="button"

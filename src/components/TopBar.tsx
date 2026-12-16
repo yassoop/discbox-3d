@@ -91,7 +91,7 @@ export function TopBar({
   const inputRef = searchInputRef ?? localRef;
 
   const brandHeading =
-    caseStyle === 'vinyl' ? 'VINYL 360' : caseStyle === 'jewel' ? 'CLASSIC CD' : 'XBOX 360';
+    caseStyle === 'vinyl' ? 'VINYL BOX' : caseStyle === 'jewel' ? 'JEWEL CD' : 'DISCBOX 3D';
 
   return (
     <header className="nxe-topbar">
@@ -200,7 +200,7 @@ export function TopBar({
           type="button"
           className="nxe-btn nxe-btn-wrapped"
           onClick={() => setWrappedOpen(true)}
-          title="Open your interactive X360 Disc Wrapped story & shareable poster"
+          title="Open your interactive DiscBox Wrapped story & shareable poster"
         >
           <Award size={15} />
           <span>Wrapped</span>
@@ -237,7 +237,7 @@ export function TopBar({
           type="button"
           className={`nxe-btn ${themePanelOpen ? 'nxe-btn-green' : ''}`}
           onClick={toggleThemePanel}
-          title="Change Case Style (Xbox / CD / Vinyl), Background & Light/Dark Mode"
+          title="Change Case Style (Lime Box / CD Jewel / Vinyl), Room & Light/Dark Mode"
         >
           <Palette size={15} />
           <span>Themes</span>
@@ -287,7 +287,7 @@ export function TopBar({
           type="button"
           className={`nxe-icon-btn ${sfxEnabled ? 'nxe-sfx-on' : ''}`}
           onClick={toggleSfx}
-          title={sfxEnabled ? 'NXE Sound Effects: ON' : 'NXE Sound Effects: OFF'}
+          title={sfxEnabled ? 'UI Sound Effects: ON' : 'UI Sound Effects: OFF'}
         >
           {sfxEnabled ? <Sparkles size={15} /> : <VolumeX size={15} />}
         </button>

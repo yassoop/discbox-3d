@@ -351,7 +351,7 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
                 {activeRemoteAction === 'camera'
                   ? `OK: ${cameraMode === 'player' ? 'Shelf View' : 'Player View'}`
                   : activeRemoteAction === 'playerStyle'
-                    ? `OK: ${playerStyle === 'turntable' ? 'Xbox Deck' : 'Turntable'}`
+                    ? `OK: ${playerStyle === 'turntable' ? 'Orbit Deck' : 'Turntable'}`
                     : activeRemoteAction === 'themes'
                       ? 'OK: Themes'
                       : activeRemoteAction === 'hide'

@@ -150,7 +150,7 @@ function createWindow(): void {
     height: 860,
     minWidth: 1024,
     minHeight: 680,
-    title: 'X360 Disc Player',
+    title: 'DiscBox 3D',
     backgroundColor: '#dde6ee',
     autoHideMenuBar: true,
     webPreferences: {

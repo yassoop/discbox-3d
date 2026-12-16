@@ -147,7 +147,7 @@ export function TvCastModal({ onReconnectLan }: TvCastModalProps) {
           </div>
         ) : (
           <div className="tv-server-box">
-            <div className="tv-url-hint">Enter your PC&apos;s X360 Disc Player LAN Server URL:</div>
+            <div className="tv-url-hint">Enter your PC&apos;s DiscBox 3D LAN Server URL:</div>
             <div className="tv-manual-row">
               <input
                 type="text"

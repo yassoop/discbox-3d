@@ -1,14 +1,12 @@
-const config = {
-  appId: 'com.yassir.x360discplayer',
-  appName: 'X360 Disc Player',
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  appId: 'com.yassoop.discbox3d',
+  appName: 'DiscBox 3D',
   webDir: 'dist',
   server: {
     androidScheme: 'http',
     cleartext: true,
-  },
-  android: {
-    allowMixedContent: true,
-    webContentsDebuggingEnabled: false,
   },
 };
 

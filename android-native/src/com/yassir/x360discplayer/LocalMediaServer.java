@@ -719,7 +719,7 @@ public class LocalMediaServer {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
-            conn.setRequestProperty("User-Agent", "X360DiscPlayer/1.3 (Android)");
+            conn.setRequestProperty("User-Agent", "DiscBox3D/1.5 (Android)");
             if (conn.getResponseCode() != 200) return null;
             try (InputStream is = new BufferedInputStream(conn.getInputStream())) {
                 return readAllBytes(is);

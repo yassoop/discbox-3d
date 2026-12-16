@@ -154,34 +154,41 @@ export function getXboxBannerTexture(): THREE.CanvasTexture {
     ctx.closePath();
     ctx.fill();
 
-    // Glowing green orb mark on left
+    // Glowing green optical disc emblem on left (original DiscBox 3D mark)
     const orb = ctx.createRadialGradient(54, 42, 4, 54, 42, 24);
     orb.addColorStop(0, '#f3ffd4');
-    orb.addColorStop(0.45, '#7de61e');
+    orb.addColorStop(0.48, '#7de61e');
     orb.addColorStop(1, '#1e6e05');
     ctx.fillStyle = orb;
     ctx.beginPath();
     ctx.arc(54, 42, 22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle silver X cross inside orb
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 4;
+    // Crisp optical disc rings & spindle hole inside emblem
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(41, 29);
-    ctx.quadraticCurveTo(54, 42, 67, 55);
-    ctx.moveTo(67, 29);
-    ctx.quadraticCurveTo(54, 42, 41, 55);
+    ctx.arc(54, 42, 13, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Text
+    ctx.fillStyle = '#e8f4fa';
+    ctx.beginPath();
+    ctx.arc(54, 42, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#20323c';
+    ctx.beginPath();
+    ctx.arc(54, 42, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brand text
     ctx.fillStyle = '#2b3944';
-    ctx.font = '900 34px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('XBOX 360', 92, 52);
+    ctx.font = '900 32px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('DISCBOX 3D', 90, 52);
 
     ctx.fillStyle = '#3f8c08';
-    ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('AUDIO', 274, 50);
+    ctx.font = '800 21px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('AUDIO', 312, 50);
   }
 
   cachedBannerTexture = new THREE.CanvasTexture(canvas);
@@ -220,7 +227,7 @@ function createSpineTexture(track: Track): THREE.CanvasTexture {
     ctx.fillStyle = topGrad;
     ctx.fillRect(4, 4, w - 8, 82);
 
-    // Mini green Xbox orb on spine top
+    // Mini green optical disc emblem on spine top
     const orb = ctx.createRadialGradient(w / 2, 34, 2, w / 2, 34, 15);
     orb.addColorStop(0, '#f3ffd4');
     orb.addColorStop(0.5, '#76e01a');
@@ -230,10 +237,21 @@ function createSpineTexture(track: Track): THREE.CanvasTexture {
     ctx.arc(w / 2, 34, 14, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(w / 2, 34, 8, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#253540';
+    ctx.beginPath();
+    ctx.arc(w / 2, 34, 3, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = '#253540';
     ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('X360', w / 2, 72);
+    ctx.fillText('DISC', w / 2, 72);
 
     // Dark inner label strip for crisp vertical title & artist legibility
     ctx.fillStyle = 'rgba(11, 24, 10, 0.72)';

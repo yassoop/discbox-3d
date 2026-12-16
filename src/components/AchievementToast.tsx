@@ -32,8 +32,8 @@ export function AchievementToast() {
       artist: track.artist,
       subtitle:
         isCompanionTrack || companionActive
-          ? 'COMPANION SYNCED · +10G'
-          : 'NOW SPINNING · +10G',
+          ? 'COMPANION SYNCED · +10 PTS'
+          : 'NOW SPINNING · +10 PTS',
     });
     setVisible(true);
     nxeSfx.playAchievementBloop();

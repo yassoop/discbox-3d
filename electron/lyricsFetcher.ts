@@ -83,7 +83,7 @@ async function fetchJsonWithTimeout<T>(
     const res = await fetchImpl(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'X360DiscPlayer/1.2 (https://github.com/local/xbox-disc-player)',
+        'User-Agent': 'DiscBox3D/1.5 (https://github.com/yassoop/discbox-3d)',
       },
     });
     if (!res.ok) return null;
