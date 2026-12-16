@@ -19,6 +19,23 @@ interface CarouselSlotProps {
   onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
 }
 
+function computeSlotPose(offset: number, hovered: boolean, isFocused: boolean) {
+  const absOff = Math.abs(offset);
+  const sign = Math.sign(offset);
+  const x = offset * 1.12 + sign * Math.min(absOff, 1) * 0.34;
+  const z =
+    CAROUSEL_FOCUS_POS.z - Math.min(absOff, 1) * 0.86 - Math.max(0, absOff - 1) * 0.22;
+  const y =
+    CAROUSEL_FOCUS_POS.y - Math.min(absOff, 1) * 0.08 + (hovered && isFocused ? 0.08 : 0);
+  const rotY = -sign * Math.min(absOff, 1) * 0.54 - offset * 0.04;
+  const scale = Math.max(
+    0.6,
+    (0.9 - Math.min(absOff, 1) * 0.16 - Math.max(0, absOff - 1) * 0.03) *
+      (hovered && isFocused ? 1.04 : 1)
+  );
+  return { x, y, z, rotY, scale };
+}
+
 function CarouselSlot({
   track,
   index,
@@ -32,38 +49,38 @@ function CarouselSlot({
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
 
+  // Spawn directly at the true shelf slot pose so entering edge cases NEVER flash through center!
+  const initialPose = useMemo(
+    () => computeSlotPose(index - scrollRef.current, false, isFocused),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   useFrame((_, delta) => {
     const group = groupRef.current;
     if (!group) return;
 
     const dt = Math.min(delta, 0.05);
-    const offset = index - scrollRef.current;
-    const absOff = Math.abs(offset);
-    const sign = Math.sign(offset);
-
-    const smoothX = offset * 1.12 + sign * Math.min(absOff, 1) * 0.34;
-    const targetZ =
-      CAROUSEL_FOCUS_POS.z - Math.min(absOff, 1) * 0.86 - Math.max(0, absOff - 1) * 0.22;
-    const targetY =
-      CAROUSEL_FOCUS_POS.y - Math.min(absOff, 1) * 0.08 + (hovered && isFocused ? 0.08 : 0);
-    const targetRotY = -sign * Math.min(absOff, 1) * 0.54 - offset * 0.04;
-    const targetScale =
-      (0.9 - Math.min(absOff, 1) * 0.16 - Math.max(0, absOff - 1) * 0.03) *
-      (hovered && isFocused ? 1.04 : 1);
+    const { x, y, z, rotY, scale } = computeSlotPose(index - scrollRef.current, hovered, isFocused);
 
     const k = 1 - Math.exp(-dt * 12);
-    group.position.x = THREE.MathUtils.lerp(group.position.x, smoothX, k);
-    group.position.y = THREE.MathUtils.lerp(group.position.y, targetY, k);
-    group.position.z = THREE.MathUtils.lerp(group.position.z, targetZ, k);
-    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, k);
-    const s = THREE.MathUtils.lerp(group.scale.x, Math.max(0.6, targetScale), k);
+    group.position.x = THREE.MathUtils.lerp(group.position.x, x, k);
+    group.position.y = THREE.MathUtils.lerp(group.position.y, y, k);
+    group.position.z = THREE.MathUtils.lerp(group.position.z, z, k);
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, rotY, k);
+    const s = THREE.MathUtils.lerp(group.scale.x, scale, k);
     group.scale.setScalar(s);
   });
 
   if (hiddenByHero) return null;
 
   return (
-    <group ref={groupRef} position={[0, CAROUSEL_FOCUS_POS.y, CAROUSEL_FOCUS_POS.z - 0.8]}>
+    <group
+      ref={groupRef}
+      position={[initialPose.x, initialPose.y, initialPose.z]}
+      rotation={[0, initialPose.rotY, 0]}
+      scale={initialPose.scale}
+    >
       <XboxCase3D
         track={track}
         highlighted={isFocused || hovered}

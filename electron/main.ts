@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, screen } from 'electron';
 import type { CoverUpdateEvent, LibrarySnapshot, Track } from '../shared/types.ts';
 import { CompanionWatcher } from './companionWatcher.ts';
 import { CoverFetchQueue, saveCustomCoverFile } from './coverFetcher.ts';
@@ -145,11 +145,16 @@ async function performScan(): Promise<LibrarySnapshot> {
 }
 
 function createWindow(): void {
+  const workArea = screen.getPrimaryDisplay().workAreaSize;
+  const winWidth = Math.min(1320, Math.max(960, Math.floor(workArea.width * 0.96)));
+  const winHeight = Math.min(820, Math.max(560, Math.floor(workArea.height * 0.94)));
+
   mainWindow = new BrowserWindow({
-    width: 1360,
-    height: 860,
-    minWidth: 1024,
-    minHeight: 680,
+    width: winWidth,
+    height: winHeight,
+    minWidth: Math.min(960, workArea.width),
+    minHeight: Math.min(540, workArea.height),
+    center: true,
     title: 'DiscBox 3D',
     backgroundColor: '#dde6ee',
     autoHideMenuBar: true,
