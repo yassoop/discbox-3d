@@ -1,0 +1,389 @@
+import { useEffect, useState } from 'react';
+import * as THREE from 'three';
+import type { Track } from '../../shared/types.ts';
+
+const PALETTES: Array<[string, string, string]> = [
+  ['#ff512f', '#dd2476', '#240b36'],
+  ['#1d976c', '#93f9b9', '#0f2027'],
+  ['#2193b0', '#6dd5ed', '#102542'],
+  ['#834d9b', '#d04ed6', '#1e1030'],
+  ['#f7971e', '#ffd200', '#3a1c02'],
+  ['#00b4db', '#0083b0', '#0b1d2e'],
+  ['#ec008c', '#fc6767', '#2c0b1e'],
+  ['#4e54c8', '#8f94fb', '#141738'],
+  ['#11998e', '#38ef7d', '#092422'],
+  ['#f857a6', '#ff5858', '#2a0f18'],
+];
+
+function hashString(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number
+): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word;
+    if (ctx.measureText(test).width <= maxWidth) {
+      current = test;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
+  return lines.map((line, i) => {
+    if (i === maxLines - 1 && ctx.measureText(line).width > maxWidth) {
+      let trimmed = line;
+      while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+        trimmed = trimmed.slice(0, -1);
+      }
+      return `${trimmed}…`;
+    }
+    return line;
+  });
+}
+
+function createProceduralCoverTexture(track: Track, liteMode = false): THREE.CanvasTexture {
+  const size = liteMode ? 256 : 512;
+  const scale = size / 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.scale(scale, scale);
+    const vSize = 512;
+    const h = hashString(`${track.title}|${track.artist}`);
+    const [c1, c2, c3] = PALETTES[h % PALETTES.length];
+
+    const grad = ctx.createLinearGradient(0, 0, vSize, vSize);
+    grad.addColorStop(0, c1);
+    grad.addColorStop(0.55, c2);
+    grad.addColorStop(1, c3);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, vSize, vSize);
+
+    ctx.save();
+    ctx.translate(vSize * 0.65, vSize * 0.34);
+    for (let r = 45; r <= 230; r += 34) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+      ctx.lineWidth = r % 68 === 0 ? 3 : 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const scrim = ctx.createLinearGradient(0, vSize * 0.45, 0, vSize);
+    scrim.addColorStop(0, 'rgba(0,0,0,0)');
+    scrim.addColorStop(1, 'rgba(8,14,18,0.88)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, vSize, vSize);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 38px "Segoe UI", system-ui, sans-serif';
+    const titleLines = wrapText(ctx, track.title, vSize - 64, 2);
+    const startY = vSize - 88 - (titleLines.length - 1) * 44;
+    titleLines.forEach((line, idx) => {
+      ctx.fillText(line, 32, startY + idx * 44);
+    });
+
+    ctx.fillStyle = 'rgba(218, 255, 190, 0.92)';
+    ctx.font = '600 24px "Segoe UI", system-ui, sans-serif';
+    const artistLine = wrapText(ctx, track.artist, vSize - 64, 1)[0] ?? '';
+    ctx.fillText(artistLine, 32, vSize - 36);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = liteMode ? 1 : 4;
+  texture.generateMipmaps = !liteMode;
+  if (liteMode) texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+let cachedBannerTexture: THREE.CanvasTexture | null = null;
+
+export function getXboxBannerTexture(): THREE.CanvasTexture {
+  if (cachedBannerTexture) return cachedBannerTexture;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    // Classic Xbox 360 silver-white top bar with lime-green swoop
+    const bg = ctx.createLinearGradient(0, 0, 0, 96);
+    bg.addColorStop(0, '#ffffff');
+    bg.addColorStop(0.52, '#e4ecef');
+    bg.addColorStop(1, '#bcc9d4');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 96);
+
+    // Lime-green Xbox wave swoosh at bottom edge
+    const greenGrad = ctx.createLinearGradient(0, 52, 512, 96);
+    greenGrad.addColorStop(0, '#9cf030');
+    greenGrad.addColorStop(0.5, '#62c810');
+    greenGrad.addColorStop(1, '#399606');
+    ctx.fillStyle = greenGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 62);
+    ctx.quadraticCurveTo(180, 42, 340, 64);
+    ctx.quadraticCurveTo(440, 76, 512, 56);
+    ctx.lineTo(512, 96);
+    ctx.lineTo(0, 96);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing green orb mark on left
+    const orb = ctx.createRadialGradient(54, 42, 4, 54, 42, 24);
+    orb.addColorStop(0, '#f3ffd4');
+    orb.addColorStop(0.45, '#7de61e');
+    orb.addColorStop(1, '#1e6e05');
+    ctx.fillStyle = orb;
+    ctx.beginPath();
+    ctx.arc(54, 42, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle silver X cross inside orb
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(41, 29);
+    ctx.quadraticCurveTo(54, 42, 67, 55);
+    ctx.moveTo(67, 29);
+    ctx.quadraticCurveTo(54, 42, 41, 55);
+    ctx.stroke();
+
+    // Text
+    ctx.fillStyle = '#2b3944';
+    ctx.font = '900 34px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('XBOX 360', 92, 52);
+
+    ctx.fillStyle = '#3f8c08';
+    ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('AUDIO', 274, 50);
+  }
+
+  cachedBannerTexture = new THREE.CanvasTexture(canvas);
+  cachedBannerTexture.colorSpace = THREE.SRGBColorSpace;
+  cachedBannerTexture.anisotropy = 4;
+  return cachedBannerTexture;
+}
+
+// LRU Cache for loaded textures (remote/local cover images + procedural fallbacks + spines)
+const MAX_CACHE_ENTRIES = 64;
+const textureCache = new Map<string, THREE.Texture>();
+const loader = new THREE.TextureLoader();
+loader.setCrossOrigin('anonymous');
+
+function createSpineTexture(track: Track): THREE.CanvasTexture {
+  const w = 96;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    // Glossy Xbox 360 lime-green spine base
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#3e9608');
+    grad.addColorStop(0.5, '#62cc14');
+    grad.addColorStop(1, '#368206');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Classic silver-white top X360 spine header box
+    const topGrad = ctx.createLinearGradient(0, 0, 0, 88);
+    topGrad.addColorStop(0, '#ffffff');
+    topGrad.addColorStop(1, '#ccd7e0');
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(4, 4, w - 8, 82);
+
+    // Mini green Xbox orb on spine top
+    const orb = ctx.createRadialGradient(w / 2, 34, 2, w / 2, 34, 15);
+    orb.addColorStop(0, '#f3ffd4');
+    orb.addColorStop(0.5, '#76e01a');
+    orb.addColorStop(1, '#1f6c05');
+    ctx.fillStyle = orb;
+    ctx.beginPath();
+    ctx.arc(w / 2, 34, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#253540';
+    ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('X360', w / 2, 72);
+
+    // Dark inner label strip for crisp vertical title & artist legibility
+    ctx.fillStyle = 'rgba(11, 24, 10, 0.72)';
+    ctx.fillRect(10, 98, w - 20, h - 132);
+
+    // Vertical rotated text (reading top-to-bottom like real game/CD spines)
+    ctx.save();
+    ctx.translate(w / 2, 114);
+    ctx.rotate(Math.PI / 2);
+    ctx.textAlign = 'left';
+
+    const labelMax = h - 166;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
+    let titleStr = track.title;
+    while (titleStr.length > 1 && ctx.measureText(titleStr).width > labelMax * 0.62) {
+      titleStr = `${titleStr.slice(0, -2)}…`;
+    }
+    ctx.fillText(titleStr, 0, -4);
+
+    ctx.fillStyle = '#b4ff70';
+    ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
+    let artistStr = track.artist;
+    while (artistStr.length > 1 && ctx.measureText(artistStr).width > labelMax * 0.56) {
+      artistStr = `${artistStr.slice(0, -2)}…`;
+    }
+    ctx.fillText(artistStr, 0, 16);
+    ctx.restore();
+
+    // Bottom DISC emblem strip
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('AUDIO', w / 2, h - 12);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function useTrackSpineTexture(
+  track: Track | null | undefined,
+  disabled = false
+): THREE.Texture | null {
+  const [texture, setTexture] = useState<THREE.Texture | null>(() => {
+    if (!track || disabled) return null;
+    return textureCache.get(`spine:${track.id}`) ?? null;
+  });
+
+  useEffect(() => {
+    if (!track || disabled) {
+      setTexture(null);
+      return;
+    }
+    const key = `spine:${track.id}`;
+    let tex = textureCache.get(key);
+    if (!tex) {
+      tex = createSpineTexture(track);
+      touchCache(key, tex);
+    } else {
+      touchCache(key, tex);
+    }
+    setTexture(tex);
+  }, [track?.id, track?.title, track?.artist, disabled]);
+
+  return texture;
+}
+
+function touchCache(key: string, tex: THREE.Texture): void {
+  if (textureCache.has(key)) {
+    textureCache.delete(key);
+  }
+  textureCache.set(key, tex);
+  while (textureCache.size > MAX_CACHE_ENTRIES) {
+    const oldestKey = textureCache.keys().next().value as string | undefined;
+    if (!oldestKey) break;
+    const oldTex = textureCache.get(oldestKey);
+    textureCache.delete(oldestKey);
+    oldTex?.dispose();
+  }
+}
+
+export function useTrackCoverTexture(
+  track: Track | null | undefined,
+  liteMode = false
+): THREE.Texture | null {
+  const [texture, setTexture] = useState<THREE.Texture | null>(() => {
+    if (!track) return null;
+    const key = track.coverUrl ? `img:${track.coverUrl}` : `proc:${track.id}`;
+    return textureCache.get(key) ?? null;
+  });
+
+  useEffect(() => {
+    if (!track) {
+      setTexture(null);
+      return;
+    }
+
+    let cancelled = false;
+    const procKey = `proc:${track.id}`;
+    let fallbackTex = textureCache.get(procKey);
+    if (!fallbackTex) {
+      fallbackTex = createProceduralCoverTexture(track, liteMode);
+      touchCache(procKey, fallbackTex);
+    }
+
+    if (!track.coverUrl) {
+      setTexture(fallbackTex);
+      return;
+    }
+
+    const imgKey = `img:${track.coverUrl}`;
+    const cachedImg = textureCache.get(imgKey);
+    if (cachedImg) {
+      touchCache(imgKey, cachedImg);
+      setTexture(cachedImg);
+      return;
+    }
+
+    setTexture(fallbackTex);
+
+    loader.load(
+      track.coverUrl,
+      (loaded) => {
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.anisotropy = liteMode ? 1 : 8;
+        loaded.minFilter = liteMode ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+        loaded.magFilter = THREE.LinearFilter;
+        loaded.generateMipmaps = !liteMode;
+        loaded.needsUpdate = true;
+        touchCache(imgKey, loaded);
+        if (!cancelled) {
+          setTexture(loaded);
+        }
+      },
+      undefined,
+      () => {
+        if (!cancelled) {
+          setTexture(fallbackTex ?? null);
+        }
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [track?.id, track?.coverUrl, liteMode]);
+
+  return texture;
+}

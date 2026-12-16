@@ -1,0 +1,178 @@
+import { useMemo, useRef, useState } from 'react';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { Track } from '../../shared/types.ts';
+import { getFilteredTracks, usePlayerStore } from '../store/playerStore.ts';
+import { CAROUSEL_FOCUS_POS } from './choreography.ts';
+import { XboxCase3D } from './XboxCase3D.tsx';
+
+const VISIBLE_HALF_WINDOW = 5;
+
+interface CarouselSlotProps {
+  track: Track;
+  index: number;
+  scrollRef: React.MutableRefObject<number>;
+  isFocused: boolean;
+  isFavorite: boolean;
+  hiddenByHero: boolean;
+  onSelect: () => void;
+  onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
+}
+
+function CarouselSlot({
+  track,
+  index,
+  scrollRef,
+  isFocused,
+  isFavorite,
+  hiddenByHero,
+  onSelect,
+  onContextMenu,
+}: CarouselSlotProps) {
+  const groupRef = useRef<THREE.Group>(null);
+  const [hovered, setHovered] = useState(false);
+
+  useFrame((_, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const dt = Math.min(delta, 0.05);
+    const offset = index - scrollRef.current;
+    const absOff = Math.abs(offset);
+    const sign = Math.sign(offset);
+
+    const smoothX = offset * 1.24 + sign * Math.min(absOff, 1) * 0.44;
+    const targetZ =
+      CAROUSEL_FOCUS_POS.z - Math.min(absOff, 1) * 0.92 - Math.max(0, absOff - 1) * 0.24;
+    const targetY =
+      CAROUSEL_FOCUS_POS.y - Math.min(absOff, 1) * 0.1 + (hovered && isFocused ? 0.1 : 0);
+    const targetRotY = -sign * Math.min(absOff, 1) * 0.56 - offset * 0.04;
+    const targetScale =
+      (1.06 - Math.min(absOff, 1) * 0.18 - Math.max(0, absOff - 1) * 0.03) *
+      (hovered && isFocused ? 1.04 : 1);
+
+    const k = 1 - Math.exp(-dt * 12);
+    group.position.x = THREE.MathUtils.lerp(group.position.x, smoothX, k);
+    group.position.y = THREE.MathUtils.lerp(group.position.y, targetY, k);
+    group.position.z = THREE.MathUtils.lerp(group.position.z, targetZ, k);
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, k);
+    const s = THREE.MathUtils.lerp(group.scale.x, Math.max(0.6, targetScale), k);
+    group.scale.setScalar(s);
+  });
+
+  if (hiddenByHero) return null;
+
+  return (
+    <group ref={groupRef} position={[0, CAROUSEL_FOCUS_POS.y, CAROUSEL_FOCUS_POS.z - 0.8]}>
+      <XboxCase3D
+        track={track}
+        highlighted={isFocused || hovered}
+        isFavorite={isFavorite}
+        onClick={onSelect}
+        onContextMenu={onContextMenu}
+        onPointerOver={() => {
+          setHovered(true);
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          setHovered(false);
+          document.body.style.cursor = 'auto';
+        }}
+      />
+    </group>
+  );
+}
+
+export function CaseCarousel3D() {
+  const tracks = usePlayerStore((s) => s.tracks);
+  const searchQuery = usePlayerStore((s) => s.searchQuery);
+  const selectedFolder = usePlayerStore((s) => s.selectedFolder);
+  const favoritesOnly = usePlayerStore((s) => s.favoritesOnly);
+  const favoriteIds = usePlayerStore((s) => s.favoriteIds);
+  const sortBy = usePlayerStore((s) => s.sortBy);
+  const playHistory = usePlayerStore((s) => s.playHistory);
+  const focusedIndex = usePlayerStore((s) => s.focusedIndex);
+  const incomingTrackId = usePlayerStore((s) => s.incomingTrackId);
+  const phase = usePlayerStore((s) => s.phase);
+  const tvMode = usePlayerStore((s) => s.tvMode);
+  const mobileMode = usePlayerStore((s) => s.mobileMode);
+  const halfWindow = tvMode || mobileMode ? 2 : VISIBLE_HALF_WINDOW;
+  const setFocusedIndex = usePlayerStore((s) => s.setFocusedIndex);
+  const selectAndLoadTrack = usePlayerStore((s) => s.selectAndLoadTrack);
+  const setContextMenu = usePlayerStore((s) => s.setContextMenu);
+
+  const filtered = useMemo(
+    () =>
+      getFilteredTracks(tracks, searchQuery, selectedFolder, {
+        favoritesOnly,
+        favoriteIds,
+        sortBy,
+        playHistory,
+      }),
+    [tracks, searchQuery, selectedFolder, favoritesOnly, favoriteIds, sortBy, playHistory]
+  );
+
+  const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const scrollRef = useRef(focusedIndex);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    scrollRef.current = THREE.MathUtils.lerp(
+      scrollRef.current,
+      focusedIndex,
+      1 - Math.exp(-dt * 11)
+    );
+  });
+
+  const visibleItems = useMemo(() => {
+    const start = Math.max(0, focusedIndex - halfWindow);
+    const end = Math.min(filtered.length - 1, focusedIndex + halfWindow);
+    const items: Array<{ track: Track; index: number }> = [];
+    for (let i = start; i <= end; i += 1) {
+      items.push({ track: filtered[i], index: i });
+    }
+    return items;
+  }, [filtered, focusedIndex, halfWindow]);
+
+  const heroActive =
+    Boolean(incomingTrackId) &&
+    (phase === 'PRESENTING_CASE' ||
+      phase === 'OPENING_CASE' ||
+      phase === 'TRANSFERRING_DISC' ||
+      phase === 'SEATING_AND_CLOSING');
+
+  return (
+    <group>
+      {visibleItems.map(({ track, index }) => {
+        const isFocused = index === focusedIndex;
+        const hiddenByHero = heroActive && track.id === incomingTrackId;
+        return (
+          <CarouselSlot
+            key={track.id}
+            track={track}
+            index={index}
+            scrollRef={scrollRef}
+            isFocused={isFocused}
+            isFavorite={favSet.has(track.id)}
+            hiddenByHero={hiddenByHero}
+            onSelect={() => {
+              if (isFocused) {
+                selectAndLoadTrack(track.id);
+              } else {
+                setFocusedIndex(index);
+              }
+            }}
+            onContextMenu={(e) => {
+              setFocusedIndex(index);
+              setContextMenu({
+                trackId: track.id,
+                x: e.nativeEvent.clientX,
+                y: e.nativeEvent.clientY,
+              });
+            }}
+          />
+        );
+      })}
+    </group>
+  );
+}
