@@ -1,0 +1,85 @@
+appId: com.yassir.x360discplayer
+productName: X360 Disc Player
+copyright: Copyright © 2026 yassoop
+asar: true
+
+directories:
+  buildResources: build
+  output: release
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+  - "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}"
+  - "!**/node_modules/*.d.ts"
+
+linux:
+  icon: build/icon.png
+  category: AudioVideo;Audio;Player;
+  maintainer: yassoop <yassoop@users.noreply.github.com>
+  executableName: x360-disc-player
+  desktop:
+    Name: X360 Disc Player
+    Comment: Tactile 3D Xbox 360 NXE & Vintage Turntable Music Player
+    Categories: AudioVideo;Audio;Player;
+    Keywords: music;player;xbox;3d;turntable;vinyl;cd;
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+    - target: pacman
+      arch: [x64]
+    - target: tar.gz
+      arch: [x64]
+
+appImage:
+  artifactName: X360-Disc-Player-${version}-Linux-${arch}.AppImage
+
+deb:
+  artifactName: X360-Disc-Player-${version}-Debian-Ubuntu-${arch}.deb
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+
+rpm:
+  artifactName: X360-Disc-Player-${version}-Fedora-openSUSE-${arch}.rpm
+
+pacman:
+  artifactName: X360-Disc-Player-${version}-Arch-${arch}.pacman
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+
+nsis:
+  artifactName: X360-Disc-Player-${version}-Windows-Setup-${arch}.exe
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+portable:
+  artifactName: X360-Disc-Player-${version}-Windows-Portable-${arch}.exe
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.music
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  artifactName: X360-Disc-Player-${version}-macOS-${arch}.${ext}

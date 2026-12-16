@@ -144,8 +144,10 @@ def draw_tv_banner(w=320, h=180):
     return buf
 
 if __name__ == "__main__":
-    base = "/home/yassir/Projects/xbox-disc-player/android-native/res"
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    base = os.path.join(root, "android-native", "res")
     write_png(f"{base}/mipmap-xxhdpi/ic_launcher.png", 144, 144, draw_orb_icon(144))
     write_png(f"{base}/mipmap-xhdpi/ic_launcher.png", 96, 96, draw_orb_icon(96))
     write_png(f"{base}/drawable-xhdpi/tv_banner.png", 320, 180, draw_tv_banner(320, 180))
-    print("Generated Android Phone & TV icons/banner PNGs.")
+    write_png(os.path.join(root, "build", "icon.png"), 512, 512, draw_orb_icon(512))
+    print("Generated Desktop (512px) & Android Phone/TV icons/banner PNGs.")

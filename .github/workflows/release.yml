@@ -1,4 +1,4 @@
-name: Build Windows & Android TV
+name: Build & Publish Multi-Platform Releases
 
 on:
   workflow_dispatch:
@@ -6,45 +6,100 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
-  build-windows:
+  build-linux-all-distros:
+    name: Linux (AppImage, deb, rpm, pacman, tar.gz)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - name: Install Linux packaging tools (rpm, bsdtar/libarchive)
+        run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Build Universal Linux Packages (AppImage, deb, rpm, pacman, tar.gz)
+        run: npx --yes electron-builder@25.1.8 --linux AppImage deb rpm pacman tar.gz --x64 --publish never
+      - name: Build Universal Portable Tarball with Desktop Installer
+        run: node scripts/build-linux-portable.mjs --out-dir ./release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: X360-Disc-Player-Linux-All-Distros
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+            release/*.pacman
+            release/*.tar.gz
+      - name: Attach Linux packages to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+            release/*.pacman
+            release/*.tar.gz
+
+  build-windows:
+    name: Windows (Setup .exe, Portable .exe & .zip)
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npm run build
-      - run: node scripts/build-windows-usb.mjs --out-dir ./release-windows
+      - name: Build Windows Setup & Portable .exe
+        run: npx --yes electron-builder@25.1.8 --win nsis portable --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: X360-Disc-Player-Windows-x64
-          path: ./release-windows/X360-Disc-Player-Windows-x64.zip
+          path: |
+            release/*.exe
+      - name: Attach Windows packages to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
 
-  build-android-tv:
-    runs-on: ubuntu-latest
+  build-macos:
+    name: macOS (Apple Silicon & Intel .dmg / .zip)
+    runs-on: macos-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+          cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Initialize Capacitor Android TV project
-        run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
-          npx cap add android
-          cp android-tv/AndroidManifest.leanback.xml android/app/src/main/AndroidManifest.xml
-          npx cap sync android
-      - name: Assemble Android TV APK
-        working-directory: android
-        run: ./gradlew assembleDebug
+      - name: Build macOS Universal (.dmg & .zip for arm64 + x64)
+        run: npx --yes electron-builder@25.1.8 --mac dmg zip --arm64 --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: X360-Disc-Player-AndroidTV-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: X360-Disc-Player-macOS
+          path: |
+            release/*.dmg
+            release/*.zip
+      - name: Attach macOS packages to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.dmg
+            release/*.zip
