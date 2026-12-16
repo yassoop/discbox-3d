@@ -22,6 +22,11 @@ import { XboxCase3D } from './XboxCase3D.tsx';
 const FLAT_QUAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 const ZERO_QUAT = new THREE.Quaternion();
 const HERO_QUAT = new THREE.Quaternion().setFromEuler(HERO_CASE_EULER);
+const PLAYER_ARC_CENTER_POS = new THREE.Vector3(0, 1.99, -2.25);
+const RETURN_MID_POS = new THREE.Vector3();
+const SHELF_FOCUSED_SCALE = 0.9;
+const HERO_PRESENT_SCALE = 0.96;
+const PLAYER_ARC_SCALE = 0.66;
 
 /**
  * Decoupled 3D Hero Case + Disc Choreography Rig.
@@ -81,36 +86,48 @@ export function HeroRig3D() {
 
     // 1. Hero Case Transform & Direct Lid Hinge Mutation (zero React re-renders!)
     if (heroCaseGroupRef.current) {
+      const inPlayerView = store.cameraMode === 'player';
+      const shelfPos = inPlayerView ? PLAYER_ARC_CENTER_POS : CAROUSEL_FOCUS_POS;
+      const shelfScale = inPlayerView ? PLAYER_ARC_SCALE : SHELF_FOCUSED_SCALE;
+
       if (curPhase === 'PRESENTING_CASE') {
         const k = easeInOutCubic(progress);
-        heroCaseGroupRef.current.position.lerpVectors(CAROUSEL_FOCUS_POS, HERO_CASE_POS, k);
+        heroCaseGroupRef.current.position.lerpVectors(shelfPos, HERO_CASE_POS, k);
         heroCaseGroupRef.current.quaternion.slerpQuaternions(ZERO_QUAT, HERO_QUAT, k);
-        heroCaseGroupRef.current.scale.setScalar(THREE.MathUtils.lerp(1.06, 1.0, k));
+        heroCaseGroupRef.current.scale.setScalar(
+          THREE.MathUtils.lerp(shelfScale, HERO_PRESENT_SCALE, k)
+        );
         if (heroLidPivotRef.current) heroLidPivotRef.current.rotation.y = 0;
       } else if (curPhase === 'OPENING_CASE') {
         heroCaseGroupRef.current.position.copy(HERO_CASE_POS);
         heroCaseGroupRef.current.quaternion.copy(HERO_QUAT);
-        heroCaseGroupRef.current.scale.setScalar(1.0);
+        heroCaseGroupRef.current.scale.setScalar(HERO_PRESENT_SCALE);
         if (heroLidPivotRef.current) {
           heroLidPivotRef.current.rotation.y = CASE_LID_OPEN_ANGLE * easeOutCubic(progress);
         }
       } else if (curPhase === 'TRANSFERRING_DISC') {
         heroCaseGroupRef.current.position.copy(HERO_CASE_POS);
         heroCaseGroupRef.current.quaternion.copy(HERO_QUAT);
-        heroCaseGroupRef.current.scale.setScalar(1.0);
+        heroCaseGroupRef.current.scale.setScalar(HERO_PRESENT_SCALE);
         if (heroLidPivotRef.current) {
           heroLidPivotRef.current.rotation.y = CASE_LID_OPEN_ANGLE;
         }
       } else if (curPhase === 'SEATING_AND_CLOSING') {
-        const lidClose = clamp01(progress / 0.45);
-        const glideBack = easeInOutCubic(clamp01((progress - 0.3) / 0.7));
+        // First 42%: smoothly close the hinged case lid; 20%..100%: unhurried velvet glide back onto shelf
+        const lidClose = clamp01(progress / 0.42);
+        const glideBack = easeInOutCubic(clamp01((progress - 0.18) / 0.82));
         if (heroLidPivotRef.current) {
           heroLidPivotRef.current.rotation.y =
-            CASE_LID_OPEN_ANGLE * (1 - easeOutCubic(lidClose));
+            CASE_LID_OPEN_ANGLE * (1 - easeInOutCubic(lidClose));
         }
-        heroCaseGroupRef.current.position.lerpVectors(HERO_CASE_POS, CAROUSEL_FOCUS_POS, glideBack);
+        RETURN_MID_POS.lerpVectors(HERO_CASE_POS, shelfPos, glideBack);
+        // Gentle subtle lift arc so the case glides cleanly back without snapping flat
+        RETURN_MID_POS.y += Math.sin(glideBack * Math.PI) * 0.14;
+        heroCaseGroupRef.current.position.copy(RETURN_MID_POS);
         heroCaseGroupRef.current.quaternion.slerpQuaternions(HERO_QUAT, ZERO_QUAT, glideBack);
-        heroCaseGroupRef.current.scale.setScalar(THREE.MathUtils.lerp(1.0, 1.06, glideBack));
+        heroCaseGroupRef.current.scale.setScalar(
+          THREE.MathUtils.lerp(HERO_PRESENT_SCALE, shelfScale, glideBack)
+        );
       }
     }
 
@@ -163,7 +180,7 @@ export function HeroRig3D() {
     <group>
       {/* Animated Hero 3D Case */}
       {showHeroCase && incomingTrack && (
-        <group ref={heroCaseGroupRef} position={CAROUSEL_FOCUS_POS}>
+        <group ref={heroCaseGroupRef} position={CAROUSEL_FOCUS_POS} scale={SHELF_FOCUSED_SCALE}>
           <XboxCase3D
             track={incomingTrack}
             lidPivotRef={heroLidPivotRef}

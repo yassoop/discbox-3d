@@ -103,11 +103,10 @@ function CarouselSlot({
     group.scale.setScalar(s);
   });
 
-  if (hiddenByHero) return null;
-
   return (
     <group
       ref={groupRef}
+      visible={!hiddenByHero}
       position={[initialPose.x, initialPose.y, initialPose.z]}
       rotation={[0, initialPose.rotY, 0]}
       scale={initialPose.scale}
