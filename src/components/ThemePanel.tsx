@@ -54,7 +54,12 @@ export function ThemePanel() {
   if (!open) return null;
 
   return (
-    <div className="nxe-theme-popover" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="nxe-theme-popover"
+      onClick={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
       <div className="nxe-theme-header">
         <div className="nxe-theme-heading">
           <SlidersHorizontal size={16} />

@@ -999,13 +999,19 @@ body,
 /* Theme & Style Studio Popover */
 .nxe-theme-popover {
   position: fixed;
-  top: 78px;
+  top: 76px;
   right: 18px;
   z-index: 35;
-  width: 390px;
+  width: 396px;
   max-width: calc(100vw - 36px);
+  max-height: calc(100vh - 94px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--x360-green) transparent;
   border-radius: 22px;
-  padding: 16px 18px;
+  padding: 16px 16px 18px 18px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(226, 236, 244, 0.92));
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow: 0 22px 54px rgba(15, 28, 42, 0.26);
@@ -1013,6 +1019,30 @@ body,
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.nxe-theme-popover::-webkit-scrollbar {
+  width: 7px;
+}
+
+.nxe-theme-popover::-webkit-scrollbar-track {
+  background: rgba(20, 34, 48, 0.08);
+  border-radius: 999px;
+  margin: 14px 0;
+}
+
+.nxe-theme-popover::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--x360-green-bright), var(--x360-green));
+  border-radius: 999px;
+}
+
+.app-shell[data-mode='dark'] .nxe-theme-popover::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nxe-theme-header,
+.nxe-theme-section {
+  flex-shrink: 0;
 }
 
 .nxe-theme-header {
