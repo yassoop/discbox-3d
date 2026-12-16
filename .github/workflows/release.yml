@@ -2,6 +2,16 @@ name: Build & Publish Multi-Platform Releases
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional existing release tag to attach assets to (e.g. v1.5.0)"
+        required: false
+        default: ""
+      only_linux:
+        description: "Build only Linux packages"
+        type: boolean
+        required: false
+        default: false
   push:
     tags:
       - 'v*'
@@ -12,7 +22,7 @@ permissions:
 jobs:
   build-linux-all-distros:
     name: Linux (AppImage, deb, rpm, pacman, tar.gz)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,9 +48,10 @@ jobs:
             release/*.pacman
             release/*.tar.gz
       - name: Attach Linux packages to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: |
             release/*.AppImage
             release/*.deb
@@ -50,6 +61,7 @@ jobs:
 
   build-windows:
     name: Windows (Setup .exe, Portable .exe & .zip)
+    if: ${{ !inputs.only_linux }}
     runs-on: windows-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -69,14 +81,16 @@ jobs:
           path: |
             release/*.exe
       - name: Attach Windows packages to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: |
             release/*.exe
 
   build-macos:
     name: macOS (Apple Silicon & Intel .dmg / .zip)
+    if: ${{ !inputs.only_linux }}
     runs-on: macos-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -97,9 +111,10 @@ jobs:
             release/*.dmg
             release/*.zip
       - name: Attach macOS packages to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: |
             release/*.dmg
             release/*.zip
