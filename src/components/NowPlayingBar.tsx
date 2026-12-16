@@ -244,19 +244,32 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
             {filtered.length > 1 && (
               <div className="nxe-shelf-scrubber-row" title="Drag or click to jump across your 3D shelf">
                 <span className="nxe-shelf-edge">1</span>
-                <input
-                  type="range"
-                  className="nxe-slider shelf-slider"
-                  min={0}
-                  max={filtered.length - 1}
-                  step={1}
-                  value={Math.min(focusedIndex, filtered.length - 1)}
-                  style={{
-                    ['--slider-pct' as string]: `${(focusedIndex / Math.max(1, filtered.length - 1)) * 100}%`,
-                  }}
-                  aria-label="Jump across 3D disc shelf"
-                  onChange={(e) => setFocusedIndex(Number(e.target.value))}
-                />
+                <div className="custom-range-wrap shelf-range-wrap">
+                  <div className="custom-range-rail">
+                    <div
+                      className="custom-range-fill"
+                      style={{
+                        width: `${(focusedIndex / Math.max(1, filtered.length - 1)) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <div
+                    className="custom-range-thumb"
+                    style={{
+                      left: `${(focusedIndex / Math.max(1, filtered.length - 1)) * 100}%`,
+                    }}
+                  />
+                  <input
+                    type="range"
+                    className="custom-range-input"
+                    min={0}
+                    max={filtered.length - 1}
+                    step={1}
+                    value={Math.min(focusedIndex, filtered.length - 1)}
+                    aria-label="Jump across 3D disc shelf"
+                    onChange={(e) => setFocusedIndex(Number(e.target.value))}
+                  />
+                </div>
                 <span className="nxe-shelf-edge">{filtered.length}</span>
               </div>
             )}
@@ -383,7 +396,7 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
             <div className="dock-scrub-row">
               <span className="dock-time">{formatTime(displayedTime)}</span>
               <div
-                className="dock-scrub-track-wrap"
+                className={`dock-scrub-track-wrap custom-range-wrap ${!canSeek ? 'disabled' : ''}`}
                 onPointerMove={(e) => {
                   if (!canSeek) return;
                   const rect = e.currentTarget.getBoundingClientRect();
@@ -397,14 +410,17 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
                     {formatTime(hoverSeek.time)}
                   </span>
                 )}
+                <div className="custom-range-rail">
+                  <div className="custom-range-fill" style={{ width: `${scrubPct}%` }} />
+                </div>
+                <div className="custom-range-thumb" style={{ left: `${scrubPct}%` }} />
                 <input
                   type="range"
-                  className="nxe-slider scrub-slider"
+                  className="custom-range-input"
                   min={0}
                   max={duration > 0 ? duration : 1}
                   step={0.1}
                   value={Math.min(displayedTime, duration > 0 ? duration : 1)}
-                  style={{ ['--slider-pct' as string]: `${scrubPct}%` }}
                   disabled={!canSeek}
                   aria-label="Seek track timeline"
                   onPointerDown={(e) => {

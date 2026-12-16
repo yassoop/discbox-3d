@@ -1,5 +1,15 @@
 import { useEffect } from 'react';
-import { Disc3, EyeOff, Moon, Palette, Radio, Sun, X } from 'lucide-react';
+import {
+  Award,
+  Disc3,
+  EyeOff,
+  Moon,
+  Radio,
+  SlidersHorizontal,
+  Sun,
+  Tv,
+  X,
+} from 'lucide-react';
 import { usePlayerStore } from '../store/playerStore.ts';
 import {
   BACKDROP_OPTIONS,
@@ -17,6 +27,8 @@ export function ThemePanel() {
   const colorMode = usePlayerStore((s) => s.colorMode);
   const backdropTheme = usePlayerStore((s) => s.backdropTheme);
   const autoHideControls = usePlayerStore((s) => s.autoHideControls);
+  const companionMode = usePlayerStore((s) => s.companionMode);
+  const tvMode = usePlayerStore((s) => s.tvMode);
 
   const setThemePanelOpen = usePlayerStore((s) => s.setThemePanelOpen);
   const setCaseStyle = usePlayerStore((s) => s.setCaseStyle);
@@ -26,6 +38,9 @@ export function ThemePanel() {
   const setBackdropTheme = usePlayerStore((s) => s.setBackdropTheme);
   const applyThemePreset = usePlayerStore((s) => s.applyThemePreset);
   const toggleAutoHideControls = usePlayerStore((s) => s.toggleAutoHideControls);
+  const setWrappedOpen = usePlayerStore((s) => s.setWrappedOpen);
+  const setTvModalOpen = usePlayerStore((s) => s.setTvModalOpen);
+  const setCompanionMode = usePlayerStore((s) => s.setCompanionMode);
 
   useEffect(() => {
     if (!open) return;
@@ -42,8 +57,8 @@ export function ThemePanel() {
     <div className="nxe-theme-popover" onClick={(e) => e.stopPropagation()}>
       <div className="nxe-theme-header">
         <div className="nxe-theme-heading">
-          <Palette size={16} />
-          <span>Themes, Players &amp; Display</span>
+          <SlidersHorizontal size={16} />
+          <span>Settings, Themes &amp; Studio</span>
         </div>
         <button
           type="button"
@@ -154,6 +169,74 @@ export function ThemePanel() {
               <span>{bg.label}</span>
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Studio Extras & Connections (Wrapped, Spotify Sync, TV Box) */}
+      <div className="nxe-theme-section">
+        <span className="nxe-theme-label">Extras &amp; Connections</span>
+        <div className="nxe-extras-stack">
+          <button
+            type="button"
+            className="nxe-autohide-row nxe-wrapped-row"
+            onClick={() => {
+              setThemePanelOpen(false);
+              setWrappedOpen(true);
+            }}
+          >
+            <span className="nxe-autohide-left">
+              <Award size={15} />
+              <span>
+                <strong>DiscBox Wrapped</strong>
+                <small>Interactive 6-slide listening recap &amp; 9:16 story poster</small>
+              </span>
+            </span>
+            <span className="nxe-switch-pill on">OPEN</span>
+          </button>
+
+          {typeof window !== 'undefined' && window.electronAPI && (
+            <button
+              type="button"
+              className={`nxe-autohide-row ${companionMode ? 'active' : ''}`}
+              onClick={() => {
+                const next = !companionMode;
+                void window.electronAPI?.toggleCompanionMode(next).then((active) => {
+                  setCompanionMode(active);
+                });
+              }}
+            >
+              <span className="nxe-autohide-left">
+                <Radio size={15} />
+                <span>
+                  <strong>Spotify / System Companion Sync</strong>
+                  <small>Spin 3D discs live for Spotify, YouTube Music or VLC</small>
+                </span>
+              </span>
+              <span className={`nxe-switch-pill ${companionMode ? 'on' : ''}`}>
+                {companionMode ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className={`nxe-autohide-row ${tvMode ? 'active' : ''}`}
+            onClick={() => {
+              setThemePanelOpen(false);
+              setTvModalOpen(true);
+            }}
+          >
+            <span className="nxe-autohide-left">
+              <Tv size={15} />
+              <span>
+                <strong>TV Box &amp; Phone Wi-Fi Server</strong>
+                <small>Stream your library to Android TV Box or phone over Wi-Fi</small>
+              </span>
+            </span>
+            <span className={`nxe-switch-pill ${tvMode ? 'on' : ''}`}>
+              {tvMode ? 'TV' : 'OPEN'}
+            </span>
+          </button>
         </div>
       </div>
 

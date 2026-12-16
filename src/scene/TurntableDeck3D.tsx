@@ -107,18 +107,18 @@ export function TurntableDeck3D() {
       const songRatio = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
       const shouldEngageGroove = Boolean(seated) && curPhase !== 'RETURNING_PREVIOUS' && curPhase !== 'EJECTING';
 
-      // Target yaw: 0 = parked cleanly on chrome armrest; 0.38..0.60 = tracking across record grooves
-      const targetYaw = shouldEngageGroove ? 0.38 + songRatio * 0.22 : 0;
+      // Target yaw: 0 = parked cleanly on chrome armrest; NEGATIVE -0.35..-0.64 swings INWARD onto vinyl grooves!
+      const targetYaw = shouldEngageGroove ? -(0.35 + songRatio * 0.29) : 0;
       const curYaw = armYawRef.current.rotation.y;
       const yawDiff = Math.abs(targetYaw - curYaw);
 
       // Lift needle whenever moving laterally or paused; lower gently onto groove once over record & playing!
-      let targetPitch = 0.04; // parked level on rest
+      let targetPitch = 0.02; // parked level on rest
       if (shouldEngageGroove) {
-        if (yawDiff > 0.045) {
+        if (yawDiff > 0.05) {
           targetPitch = -0.17; // lifted high while swinging over the record edge
         } else if (playing) {
-          targetPitch = 0.065; // needle lowered right onto spinning vinyl surface!
+          targetPitch = 0.048; // diamond needle lowered squarely onto spinning vinyl grooves!
         } else {
           targetPitch = -0.11; // cued/hovered gently above groove while paused
         }
@@ -128,11 +128,11 @@ export function TurntableDeck3D() {
 
       // First lift needle before swinging horizontally so the stylus never drags sideways across grooves!
       const isClearToSwing = armPitchRef.current.rotation.x < -0.05 || !shouldEngageGroove;
-      if (isClearToSwing || yawDiff < 0.06) {
+      if (isClearToSwing || yawDiff < 0.08) {
         armYawRef.current.rotation.y = THREE.MathUtils.lerp(
           curYaw,
           targetYaw,
-          1 - Math.exp(-dt * 4.8)
+          1 - Math.exp(-dt * 5.2)
         );
       }
 
@@ -337,7 +337,7 @@ export function TurntableDeck3D() {
             </mesh>
 
             {/* Headshell + Finger Lift + Phono Cartridge + Precision Stylus Needle */}
-            <group position={[-0.15, -0.01, 1.24]} rotation={[0, 0.36, 0]}>
+            <group position={[-0.15, -0.01, 1.24]} rotation={[0, -0.34, 0]}>
               {/* Matte black & gold vintage headshell */}
               <mesh castShadow>
                 <boxGeometry args={[0.11, 0.042, 0.2]} />

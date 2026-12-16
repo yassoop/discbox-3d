@@ -7,10 +7,9 @@ import type { LyricLine } from '../../shared/types.ts';
 import { fetchTrackLyrics } from '../platform/backend.ts';
 import { getFilteredTracks, usePlayerStore } from '../store/playerStore.ts';
 import { getScenePalette } from '../theme/themes.ts';
-import { FLOOR_Y } from './choreography.ts';
 
-export const LYRICS_BOARD_POS: [number, number, number] = [6.2, 1.05, 0.75];
-export const LYRICS_BOARD_ROT_Y = -0.46;
+export const LYRICS_BOARD_POS: [number, number, number] = [6.0, 1.42, -0.35];
+export const LYRICS_BOARD_ROT_Y = -0.44;
 
 export function findActiveLyricIndex(lines: LyricLine[], currentTime: number): number {
   if (lines.length === 0) return -1;
@@ -153,10 +152,9 @@ export function LyricsBoard3D() {
     }
   });
 
-  const boardW = 3.9;
-  const boardH = 2.52;
-  const boardD = 0.14;
-  const standHeight = LYRICS_BOARD_POS[1] - boardH / 2 - FLOOR_Y;
+  const boardW = 3.85;
+  const boardH = 2.46;
+  const boardD = 0.16;
 
   return (
     <group
@@ -165,7 +163,40 @@ export function LyricsBoard3D() {
       rotation={[0, LYRICS_BOARD_ROT_Y, 0]}
       visible={boardMounted}
     >
-      {/* Main Sleek 3D Studio Display Chassis */}
+      {/* Architectural Studio Wall Panel Behind the Mounted Display (Framed in 3D Room!) */}
+      <mesh position={[0, 0, -0.26]} receiveShadow>
+        <boxGeometry args={[boardW + 1.35, boardH + 0.95, 0.1]} />
+        <meshStandardMaterial
+          color={colorMode === 'dark' ? '#16202a' : '#d8e3ec'}
+          roughness={0.78}
+          metalness={0.12}
+        />
+      </mesh>
+
+      {/* Wall-Mount Steel Standoff Brackets Connecting Board to Wall */}
+      {[
+        [-1.35, 0.78],
+        [1.35, 0.78],
+        [-1.35, -0.78],
+        [1.35, -0.78],
+      ].map(([bx, by], idx) => (
+        <mesh key={idx} position={[bx, by, -0.14]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.055, 0.065, 0.2, 16]} />
+          <meshStandardMaterial color={palette.deckTrim} metalness={0.9} roughness={0.22} />
+        </mesh>
+      ))}
+
+      {/* Soft Glowing Ambient LED Wall Backlight Halo */}
+      <mesh position={[0, 0, -0.18]}>
+        <planeGeometry args={[boardW + 0.36, boardH + 0.32]} />
+        <meshBasicMaterial
+          color={palette.accentBright}
+          transparent
+          opacity={cameraMode === 'lyrics' ? 0.24 : 0.08}
+        />
+      </mesh>
+
+      {/* Main Sleek 3D Wall-Mounted Display Chassis */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[boardW, boardH, boardD]} />
         <meshPhysicalMaterial
@@ -223,37 +254,23 @@ export function LyricsBoard3D() {
         />
       </mesh>
 
-      {/* Brushed Chrome Studio Stand Legs Anchored to Reflective Floor */}
-      {[-1.15, 1.15].map((lx) => (
-        <group key={lx} position={[lx, -boardH / 2 - standHeight / 2, -0.02]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.055, 0.065, standHeight, 20]} />
-            <meshStandardMaterial color={palette.deckTrim} metalness={0.92} roughness={0.18} />
-          </mesh>
-          <mesh position={[0, -standHeight / 2 + 0.03, 0.04]} castShadow>
-            <boxGeometry args={[0.42, 0.06, 0.72]} />
-            <meshStandardMaterial color={palette.deckTrim} metalness={0.85} roughness={0.24} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Subtle Ambient Glow Around the Lyrics Board */}
+      {/* Subtle Ambient Glow Around the Wall-Mounted Board */}
       <pointLight
-        position={[0, 0, 1.2]}
+        position={[0, 0, 1.3]}
         color={palette.accentBright}
-        intensity={cameraMode === 'lyrics' ? 1.15 : 0.25}
-        distance={5.5}
+        intensity={cameraMode === 'lyrics' ? 1.25 : 0.25}
+        distance={6.2}
       />
 
-      {/* Crisp HiDPI Interactive Lyrics Surface — mounted ONLY when Lyrics mode is active */}
+      {/* Crisp HiDPI Interactive Lyrics Surface — sized cleanly inside the 3D wall frame */}
       {boardMounted && (
         <Html
           transform
           position={[0, 0, boardD / 2 + 0.016]}
-          distanceFactor={3.9}
+          distanceFactor={2.65}
           style={{
-            width: '760px',
-            height: '486px',
+            width: '540px',
+            height: '340px',
             pointerEvents: cameraMode === 'lyrics' ? 'auto' : 'none',
             opacity: cameraMode === 'lyrics' ? 1 : 0,
             transition: 'opacity 0.22s ease',

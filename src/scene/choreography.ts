@@ -28,8 +28,8 @@ export const DECK_POS = new THREE.Vector3(0, -0.82, 1.38);
 export const SPINDLE_WORLD = new THREE.Vector3(0, -0.58, 1.38);
 export const SPINDLE_HOVER_WORLD = new THREE.Vector3(0, 0.42, 1.38);
 
-export const CAROUSEL_FOCUS_POS = new THREE.Vector3(0, 1.54, -0.35);
-export const HERO_CASE_POS = new THREE.Vector3(-2.35, 1.24, 1.25);
+export const CAROUSEL_FOCUS_POS = new THREE.Vector3(0, 1.18, -0.35);
+export const HERO_CASE_POS = new THREE.Vector3(-2.35, 1.06, 1.25);
 export const HERO_CASE_EULER = new THREE.Euler(0.04, 0.28, 0);
 
 export const DECK_LID_HINGE_LOCAL_Z = -1.11;

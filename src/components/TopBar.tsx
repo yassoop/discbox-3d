@@ -1,22 +1,19 @@
 import { useMemo, useRef } from 'react';
 import {
   ArrowUpDown,
-  Award,
   Disc3,
   FolderOpen,
   ImageDown,
   Layers,
   MicVocal,
   Moon,
-  Palette,
   PictureInPicture2,
-  Radio,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
-  Tv,
   VolumeX,
   X,
 } from 'lucide-react';
@@ -47,8 +44,6 @@ export function TopBar({
   const sfxEnabled = usePlayerStore((s) => s.sfxEnabled);
   const colorMode = usePlayerStore((s) => s.colorMode);
   const themePanelOpen = usePlayerStore((s) => s.themePanelOpen);
-  const tvMode = usePlayerStore((s) => s.tvMode);
-  const companionMode = usePlayerStore((s) => s.companionMode);
   const caseStyle = usePlayerStore((s) => s.caseStyle);
 
   const setSearchQuery = usePlayerStore((s) => s.setSearchQuery);
@@ -58,9 +53,6 @@ export function TopBar({
   const toggleCameraMode = usePlayerStore((s) => s.toggleCameraMode);
   const toggleLyricsMode = usePlayerStore((s) => s.toggleLyricsMode);
   const setFolderModalOpen = usePlayerStore((s) => s.setFolderModalOpen);
-  const setTvModalOpen = usePlayerStore((s) => s.setTvModalOpen);
-  const setWrappedOpen = usePlayerStore((s) => s.setWrappedOpen);
-  const setCompanionMode = usePlayerStore((s) => s.setCompanionMode);
   const toggleThemePanel = usePlayerStore((s) => s.toggleThemePanel);
   const toggleColorMode = usePlayerStore((s) => s.toggleColorMode);
   const toggleSfx = usePlayerStore((s) => s.toggleSfx);
@@ -198,49 +190,12 @@ export function TopBar({
 
         <button
           type="button"
-          className="nxe-btn nxe-btn-wrapped"
-          onClick={() => setWrappedOpen(true)}
-          title="Open your interactive DiscBox Wrapped story & shareable poster"
-        >
-          <Award size={15} />
-          <span>Wrapped</span>
-        </button>
-
-        {typeof window !== 'undefined' && window.electronAPI && (
-          <button
-            type="button"
-            className={`nxe-btn ${companionMode ? 'nxe-btn-green' : ''}`}
-            onClick={() => {
-              const next = !companionMode;
-              void window.electronAPI?.toggleCompanionMode(next).then((active) => {
-                setCompanionMode(active);
-              });
-            }}
-            title="Spotify / System Companion Mode: spin 3D discs for whatever is playing on your PC"
-          >
-            <Radio size={15} />
-            <span>{companionMode ? 'Synced' : 'Spotify'}</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          className={`nxe-btn ${tvMode ? 'nxe-btn-green' : ''}`}
-          onClick={() => setTvModalOpen(true)}
-          title="Android TV Box Wi-Fi Server & Remote Mode"
-        >
-          <Tv size={15} />
-          <span>TV Box</span>
-        </button>
-
-        <button
-          type="button"
           className={`nxe-btn ${themePanelOpen ? 'nxe-btn-green' : ''}`}
           onClick={toggleThemePanel}
-          title="Change Case Style (Lime Box / CD Jewel / Vinyl), Room & Light/Dark Mode"
+          title="Settings: Themes, Players, Rooms, Wrapped, Spotify & TV Box"
         >
-          <Palette size={15} />
-          <span>Themes</span>
+          <SlidersHorizontal size={15} />
+          <span>Settings</span>
         </button>
 
         <button

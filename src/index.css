@@ -569,9 +569,92 @@ body,
 .dock-scrub-track-wrap {
   position: relative;
   flex: 1;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+
+.custom-range-wrap {
+  position: relative;
+  flex: 1;
   display: flex;
   align-items: center;
   height: 18px;
+  cursor: pointer;
+}
+
+.custom-range-wrap.disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.custom-range-rail {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(20, 34, 48, 0.22);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.app-shell[data-mode='dark'] .custom-range-rail {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.shelf-range-wrap .custom-range-rail {
+  height: 5px;
+}
+
+.custom-range-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--x360-green-dark), var(--x360-green), var(--x360-green-bright));
+  box-shadow: 0 0 10px var(--x360-green);
+}
+
+.custom-range-thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, #f5ffd8, var(--x360-green) 70%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+  transition: transform 0.12s ease;
+}
+
+.custom-range-wrap:hover:not(.disabled) .custom-range-thumb {
+  transform: translate(-50%, -50%) scale(1.18);
+}
+
+.custom-range-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.custom-range-input:disabled {
+  cursor: default;
+}
+
+.nxe-extras-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nxe-wrapped-row {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(249, 115, 22, 0.14)) !important;
+  border-color: rgba(236, 72, 153, 0.35) !important;
 }
 
 .dock-scrub-tooltip {
@@ -1185,7 +1268,13 @@ body,
 }
 
 .app-shell[data-mode='dark'] .nxe-slider {
-  background: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(
+    to right,
+    var(--x360-green) 0%,
+    var(--x360-green-bright) var(--slider-pct, 0%),
+    rgba(255, 255, 255, 0.22) var(--slider-pct, 0%),
+    rgba(255, 255, 255, 0.22) 100%
+  );
 }
 
 .app-shell[data-mode='dark'] .dock-disc-hole {
@@ -1416,7 +1505,8 @@ body,
 .lb-body {
   flex: 1;
   overflow-y: auto;
-  padding: 26px 34px 48px;
+  overflow-x: hidden;
+  padding: 16px 20px 32px;
   scroll-behavior: smooth;
   scrollbar-width: thin;
 }
@@ -1424,8 +1514,8 @@ body,
 .lb-synced-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 44px 0 110px;
+  gap: 8px;
+  padding: 24px 0 64px;
 }
 
 .lb-line {
@@ -1435,23 +1525,26 @@ body,
   background: transparent;
   text-align: center;
   font-family: inherit;
-  font-size: 21px;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 1.45;
-  padding: 6px 14px;
-  border-radius: 12px;
+  line-height: 1.4;
+  padding: 5px 10px;
+  border-radius: 10px;
   cursor: pointer;
   color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lb-line.past {
   opacity: 0.36;
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .lb-line.upcoming {
-  opacity: 0.58;
+  opacity: 0.6;
 }
 
 .lb-line.upcoming:hover,
@@ -1462,27 +1555,29 @@ body,
 
 .lb-line.active {
   opacity: 1;
-  font-size: 26px;
+  font-size: 19px;
   font-weight: 900;
-  transform: scale(1.04);
+  transform: scale(1.02);
   color: var(--x360-green-dark);
-  background: rgba(98, 200, 16, 0.13);
-  text-shadow: 0 2px 16px rgba(98, 200, 16, 0.28);
+  background: rgba(98, 200, 16, 0.14);
+  text-shadow: 0 2px 14px rgba(98, 200, 16, 0.26);
 }
 
 .lyrics-board-screen.dark .lb-line.active {
   color: var(--x360-green-bright);
   background: rgba(255, 255, 255, 0.08);
-  text-shadow: 0 0 22px var(--x360-green);
+  text-shadow: 0 0 18px var(--x360-green);
 }
 
 .lb-plain-text {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   text-align: center;
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.75;
-  padding: 10px 14px 40px;
+  line-height: 1.65;
+  padding: 8px 10px 32px;
   user-select: text;
 }
 

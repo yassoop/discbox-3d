@@ -31,28 +31,36 @@ function CameraController() {
       phase === 'SEATING_AND_CLOSING';
 
     if (miniWidgetMode) {
-      // Tight centered framing on the spinning 3D turntable / Xbox disc inside the 340x340 floating desk widget
+      // Tight centered framing on the spinning 3D turntable / disc inside the 340x340 floating desk widget
       targetPos.current.set(0.12, 1.52, 3.65);
       targetLook.current.set(0.08, -0.58, 1.38);
     } else if (cameraMode === 'lyrics') {
-      const dist = isPortrait ? 6.9 : 4.65;
+      // Angled 3D perspective looking at the wall-mounted Lyrics Board while the room background shows around it!
+      const dist = isPortrait ? 8.2 : 6.15;
       const nx = Math.sin(LYRICS_BOARD_ROT_Y);
       const nz = Math.cos(LYRICS_BOARD_ROT_Y);
+      const tx = Math.cos(LYRICS_BOARD_ROT_Y);
+      const tz = -Math.sin(LYRICS_BOARD_ROT_Y);
+      const sideOffset = isPortrait ? 0 : -1.05;
       targetPos.current.set(
-        LYRICS_BOARD_POS[0] + nx * dist,
-        LYRICS_BOARD_POS[1] + 0.04,
-        LYRICS_BOARD_POS[2] + nz * dist
+        LYRICS_BOARD_POS[0] + nx * dist + tx * sideOffset,
+        LYRICS_BOARD_POS[1] + 0.18,
+        LYRICS_BOARD_POS[2] + nz * dist + tz * sideOffset
       );
-      targetLook.current.set(LYRICS_BOARD_POS[0], LYRICS_BOARD_POS[1] - 0.02, LYRICS_BOARD_POS[2]);
+      targetLook.current.set(
+        LYRICS_BOARD_POS[0] - tx * 0.22,
+        LYRICS_BOARD_POS[1] - 0.05,
+        LYRICS_BOARD_POS[2] - tz * 0.22
+      );
     } else if (isTransferring) {
-      targetPos.current.set(-0.62, 2.08 * (isPortrait ? 1.08 : 1), 6.05 * portraitZoom);
-      targetLook.current.set(-0.55, 0.36, 1.15);
+      targetPos.current.set(-0.55, 1.98 * (isPortrait ? 1.08 : 1), 6.85 * portraitZoom);
+      targetLook.current.set(-0.48, 0.45, 0.95);
     } else if (cameraMode === 'player') {
-      targetPos.current.set(0.0, 1.48 * (isPortrait ? 1.1 : 1), 3.75 * portraitZoom);
-      targetLook.current.set(0.0, -0.5, 1.38);
+      targetPos.current.set(0.18, 1.56 * (isPortrait ? 1.1 : 1), 3.95 * portraitZoom);
+      targetLook.current.set(0.18, -0.46, 1.38);
     } else {
-      targetPos.current.set(0.0, 2.08 * (isPortrait ? 1.06 : 1), 6.75 * portraitZoom);
-      targetLook.current.set(0.0, 0.42, 0.32);
+      targetPos.current.set(0.0, 2.02 * (isPortrait ? 1.06 : 1), 7.55 * portraitZoom);
+      targetLook.current.set(0.0, 0.62, -0.15);
     }
 
     const k = 1 - Math.exp(-dt * (cameraMode === 'lyrics' ? 3.8 : 4.2));

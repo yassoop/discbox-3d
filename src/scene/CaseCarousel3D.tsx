@@ -41,14 +41,14 @@ function CarouselSlot({
     const absOff = Math.abs(offset);
     const sign = Math.sign(offset);
 
-    const smoothX = offset * 1.24 + sign * Math.min(absOff, 1) * 0.44;
+    const smoothX = offset * 1.12 + sign * Math.min(absOff, 1) * 0.34;
     const targetZ =
-      CAROUSEL_FOCUS_POS.z - Math.min(absOff, 1) * 0.92 - Math.max(0, absOff - 1) * 0.24;
+      CAROUSEL_FOCUS_POS.z - Math.min(absOff, 1) * 0.86 - Math.max(0, absOff - 1) * 0.22;
     const targetY =
-      CAROUSEL_FOCUS_POS.y - Math.min(absOff, 1) * 0.1 + (hovered && isFocused ? 0.1 : 0);
-    const targetRotY = -sign * Math.min(absOff, 1) * 0.56 - offset * 0.04;
+      CAROUSEL_FOCUS_POS.y - Math.min(absOff, 1) * 0.08 + (hovered && isFocused ? 0.08 : 0);
+    const targetRotY = -sign * Math.min(absOff, 1) * 0.54 - offset * 0.04;
     const targetScale =
-      (1.06 - Math.min(absOff, 1) * 0.18 - Math.max(0, absOff - 1) * 0.03) *
+      (0.9 - Math.min(absOff, 1) * 0.16 - Math.max(0, absOff - 1) * 0.03) *
       (hovered && isFocused ? 1.04 : 1);
 
     const k = 1 - Math.exp(-dt * 12);
