@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { ArrowLeft, Disc3, Music2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Disc3, Minus, Music2, Plus, RefreshCw } from 'lucide-react';
 import type { LyricLine } from '../../shared/types.ts';
 import { fetchTrackLyrics } from '../platform/backend.ts';
 import { getFilteredTracks, usePlayerStore } from '../store/playerStore.ts';
@@ -42,8 +42,10 @@ export function LyricsBoard3D() {
   const lyricsLoadingId = usePlayerStore((s) => s.lyricsLoadingId);
   const backdropTheme = usePlayerStore((s) => s.backdropTheme);
   const colorMode = usePlayerStore((s) => s.colorMode);
+  const lyricsScale = usePlayerStore((s) => s.lyricsScale);
 
   const toggleLyricsMode = usePlayerStore((s) => s.toggleLyricsMode);
+  const setLyricsScale = usePlayerStore((s) => s.setLyricsScale);
   const requestSeek = usePlayerStore((s) => s.requestSeek);
   const selectAndLoadTrack = usePlayerStore((s) => s.selectAndLoadTrack);
 
@@ -137,13 +139,14 @@ export function LyricsBoard3D() {
 
     if (boardGroupRef.current) {
       const p = revealRef.current;
+      const userScale = usePlayerStore.getState().lyricsScale;
       boardGroupRef.current.visible = p > 0.015;
       boardGroupRef.current.position.set(
         LYRICS_BOARD_POS[0],
         THREE.MathUtils.lerp(LYRICS_BOARD_POS[1] - 1.6, LYRICS_BOARD_POS[1], p),
         LYRICS_BOARD_POS[2]
       );
-      const s = THREE.MathUtils.lerp(0.84, 1, p);
+      const s = THREE.MathUtils.lerp(0.84, 1, p) * userScale;
       boardGroupRef.current.scale.setScalar(s);
     }
 
@@ -322,6 +325,27 @@ export function LyricsBoard3D() {
                   Play Disc
                 </button>
               )}
+              <div className="lb-size-group" title="Resize 3D Lyrics Card">
+                <button
+                  type="button"
+                  className="lb-icon-btn"
+                  onClick={() => setLyricsScale(lyricsScale - 0.12)}
+                  disabled={lyricsScale <= 0.76}
+                  aria-label="Shrink lyrics card"
+                >
+                  <Minus size={12} />
+                </button>
+                <span className="lb-size-pct">{Math.round(lyricsScale * 100)}%</span>
+                <button
+                  type="button"
+                  className="lb-icon-btn"
+                  onClick={() => setLyricsScale(lyricsScale + 0.12)}
+                  disabled={lyricsScale >= 1.44}
+                  aria-label="Enlarge lyrics card"
+                >
+                  <Plus size={12} />
+                </button>
+              </div>
               {targetTrack && (
                 <button
                   type="button"

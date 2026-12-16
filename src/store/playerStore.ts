@@ -90,6 +90,7 @@ const LS_COLOR_MODE = 'x360:colorMode';
 const LS_BACKDROP = 'x360:backdrop';
 const LS_ROOM_SCENE = 'x360:roomScene';
 const LS_AUTO_HIDE = 'x360:autoHideControls';
+const LS_LYRICS_SCALE = 'x360:lyricsScale';
 
 function readStorageJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined' || !window.localStorage) return fallback;
@@ -148,6 +149,8 @@ interface PlayerState {
   colorMode: ColorMode;
   backdropTheme: BackdropTheme;
   miniWidgetMode: boolean;
+  isFullscreen: boolean;
+  lyricsScale: number;
   controlsHidden: boolean;
   autoHideControls: boolean;
   sfxEnabled: boolean;
@@ -209,6 +212,8 @@ interface PlayerState {
   setPlayerStyle: (style: PlayerStyle) => void;
   setRoomScene: (scene: RoomScene) => void;
   setMiniWidgetMode: (on: boolean) => void;
+  setIsFullscreen: (on: boolean) => void;
+  setLyricsScale: (scale: number) => void;
   loadDemoDiscs: () => void;
   setColorMode: (mode: ColorMode) => void;
   toggleColorMode: () => void;
@@ -218,6 +223,7 @@ interface PlayerState {
     playerStyle: PlayerStyle;
     colorMode: ColorMode;
     backdropTheme: BackdropTheme;
+    roomScene?: RoomScene;
   }) => void;
   setControlsHidden: (hidden: boolean) => void;
   toggleControlsHidden: () => void;
@@ -329,6 +335,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   colorMode: readStorageJson<ColorMode>(LS_COLOR_MODE, 'light'),
   backdropTheme: readStorageJson<BackdropTheme>(LS_BACKDROP, 'nxe'),
   miniWidgetMode: false,
+  isFullscreen: false,
+  lyricsScale: Math.max(0.75, Math.min(1.45, readStorageJson<number>(LS_LYRICS_SCALE, 1))),
   controlsHidden: false,
   autoHideControls: readStorageJson<boolean>(LS_AUTO_HIDE, false),
   sfxEnabled: initialSfx,
@@ -612,6 +620,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       tvModalOpen: false,
       wrappedOpen: false,
     })),
+  setIsFullscreen: (isFullscreen) => set({ isFullscreen }),
+  setLyricsScale: (scale) => {
+    const clamped = Math.round(Math.max(0.75, Math.min(1.45, scale)) * 100) / 100;
+    writeStorageJson(LS_LYRICS_SCALE, clamped);
+    set({ lyricsScale: clamped });
+  },
   loadDemoDiscs: () =>
     set((state) => {
       const existingIds = new Set(state.tracks.map((t) => t.id));
@@ -646,13 +660,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     writeStorageJson(LS_PLAYER_STYLE, preset.playerStyle);
     writeStorageJson(LS_COLOR_MODE, preset.colorMode);
     writeStorageJson(LS_BACKDROP, preset.backdropTheme);
+    if (preset.roomScene) {
+      writeStorageJson(LS_ROOM_SCENE, preset.roomScene);
+    }
     nxeSfx.playFlipTick();
-    set({
+    set((state) => ({
       caseStyle: preset.caseStyle,
       playerStyle: preset.playerStyle,
       colorMode: preset.colorMode,
       backdropTheme: preset.backdropTheme,
-    });
+      roomScene: preset.roomScene ?? state.roomScene,
+    }));
   },
   setControlsHidden: (controlsHidden) => set({ controlsHidden }),
   toggleControlsHidden: () =>

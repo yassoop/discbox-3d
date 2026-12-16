@@ -5,7 +5,9 @@ import {
   FolderOpen,
   ImageDown,
   Layers,
+  Maximize2,
   MicVocal,
+  Minimize2,
   Moon,
   PictureInPicture2,
   RefreshCw,
@@ -23,6 +25,7 @@ interface TopBarProps {
   onRescan: () => void;
   onRetryMissingCovers: () => void;
   onEnterMiniWidget: () => void;
+  onToggleFullscreen: () => void;
   searchInputRef: React.RefObject<HTMLInputElement>;
 }
 
@@ -30,6 +33,7 @@ export function TopBar({
   onRescan,
   onRetryMissingCovers,
   onEnterMiniWidget,
+  onToggleFullscreen,
   searchInputRef,
 }: TopBarProps) {
   const tracks = usePlayerStore((s) => s.tracks);
@@ -45,6 +49,7 @@ export function TopBar({
   const colorMode = usePlayerStore((s) => s.colorMode);
   const themePanelOpen = usePlayerStore((s) => s.themePanelOpen);
   const caseStyle = usePlayerStore((s) => s.caseStyle);
+  const isFullscreen = usePlayerStore((s) => s.isFullscreen);
 
   const setSearchQuery = usePlayerStore((s) => s.setSearchQuery);
   const setSelectedFolder = usePlayerStore((s) => s.setSelectedFolder);
@@ -83,7 +88,19 @@ export function TopBar({
   const inputRef = searchInputRef ?? localRef;
 
   const brandHeading =
-    caseStyle === 'vinyl' ? 'VINYL BOX' : caseStyle === 'jewel' ? 'JEWEL CD' : 'DISCBOX 3D';
+    caseStyle === 'vinyl'
+      ? 'VINYL BOX'
+      : caseStyle === 'jewel'
+        ? 'JEWEL CD'
+        : caseStyle === 'steelbook'
+          ? 'STEELBOOK'
+          : caseStyle === 'minidisc'
+            ? 'MINIDISC'
+            : caseStyle === 'cassette'
+              ? 'CASSETTE'
+              : caseStyle === 'digipak'
+                ? 'DIGIPAK'
+                : 'DISCBOX 3D';
 
   return (
     <header className="nxe-topbar">
@@ -225,6 +242,15 @@ export function TopBar({
         >
           {cameraMode === 'player' ? <Layers size={15} /> : <Disc3 size={15} />}
           <span>{cameraMode === 'player' ? 'Shelf' : 'Player'}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nxe-icon-btn ${isFullscreen ? 'nxe-sfx-on' : ''}`}
+          onClick={onToggleFullscreen}
+          title={isFullscreen ? 'Exit Fullscreen (F / F11)' : 'Game-Style Fullscreen Mode (F / F11)'}
+        >
+          {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
         </button>
 
         {typeof window !== 'undefined' && window.electronAPI && (

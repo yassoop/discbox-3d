@@ -27,6 +27,7 @@ export function ThemePanel() {
   const colorMode = usePlayerStore((s) => s.colorMode);
   const backdropTheme = usePlayerStore((s) => s.backdropTheme);
   const autoHideControls = usePlayerStore((s) => s.autoHideControls);
+  const lyricsScale = usePlayerStore((s) => s.lyricsScale);
   const companionMode = usePlayerStore((s) => s.companionMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
 
@@ -38,6 +39,7 @@ export function ThemePanel() {
   const setBackdropTheme = usePlayerStore((s) => s.setBackdropTheme);
   const applyThemePreset = usePlayerStore((s) => s.applyThemePreset);
   const toggleAutoHideControls = usePlayerStore((s) => s.toggleAutoHideControls);
+  const setLyricsScale = usePlayerStore((s) => s.setLyricsScale);
   const setWrappedOpen = usePlayerStore((s) => s.setWrappedOpen);
   const setTvModalOpen = usePlayerStore((s) => s.setTvModalOpen);
   const setCompanionMode = usePlayerStore((s) => s.setCompanionMode);
@@ -245,6 +247,41 @@ export function ThemePanel() {
         </div>
       </div>
 
+      {/* 3D Lyrics Card Size Preference */}
+      <div className="nxe-theme-section">
+        <span className="nxe-theme-label">3D Lyrics Wall Card Size ({Math.round(lyricsScale * 100)}%)</span>
+        <div className="nxe-lyrics-size-row">
+          {[
+            { label: 'S', val: 0.8 },
+            { label: 'M', val: 1.0 },
+            { label: 'L', val: 1.2 },
+            { label: 'XL', val: 1.4 },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              className={`nxe-preset-chip ${Math.abs(lyricsScale - preset.val) < 0.06 ? 'active' : ''}`}
+              onClick={() => setLyricsScale(preset.val)}
+            >
+              {preset.label}
+            </button>
+          ))}
+          <input
+            type="range"
+            className="nxe-slider"
+            min={0.75}
+            max={1.45}
+            step={0.05}
+            value={lyricsScale}
+            style={{
+              flex: 1,
+              ['--slider-pct' as string]: `${((lyricsScale - 0.75) / 0.7) * 100}%`,
+            }}
+            onChange={(e) => setLyricsScale(Number(e.target.value))}
+          />
+        </div>
+      </div>
+
       {/* Control Bar Auto-Hide Option */}
       <div className="nxe-theme-section">
         <button
@@ -274,7 +311,8 @@ export function ThemePanel() {
               preset.caseStyle === caseStyle &&
               preset.playerStyle === playerStyle &&
               preset.colorMode === colorMode &&
-              preset.backdropTheme === backdropTheme;
+              preset.backdropTheme === backdropTheme &&
+              (!preset.roomScene || preset.roomScene === roomScene);
             return (
               <button
                 key={preset.id}

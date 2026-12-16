@@ -173,6 +173,12 @@ function createWindow(): void {
     void mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
 
+  mainWindow.on('enter-full-screen', () => {
+    mainWindow?.webContents.send('window:fullscreen-changed', true);
+  });
+  mainWindow.on('leave-full-screen', () => {
+    mainWindow?.webContents.send('window:fullscreen-changed', false);
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -316,6 +322,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('window:mini-widget', (_event, enable: boolean) => {
     if (!mainWindow || mainWindow.isDestroyed()) return false;
     if (enable) {
+      if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
       savedWindowBounds = mainWindow.getBounds();
       mainWindow.setMinimumSize(280, 280);
       mainWindow.setSize(340, 340, true);
@@ -323,13 +330,25 @@ app.whenReady().then(async () => {
       return true;
     }
     mainWindow.setAlwaysOnTop(false);
-    mainWindow.setMinimumSize(1024, 680);
+    const workArea = screen.getPrimaryDisplay().workAreaSize;
+    mainWindow.setMinimumSize(Math.min(960, workArea.width), Math.min(540, workArea.height));
     if (savedWindowBounds) {
       mainWindow.setBounds(savedWindowBounds, true);
     } else {
-      mainWindow.setSize(1360, 860, true);
+      mainWindow.setSize(
+        Math.min(1320, Math.floor(workArea.width * 0.96)),
+        Math.min(820, Math.floor(workArea.height * 0.94)),
+        true
+      );
     }
     return false;
+  });
+
+  ipcMain.handle('window:fullscreen', (_event, enable?: boolean) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false;
+    const next = typeof enable === 'boolean' ? enable : !mainWindow.isFullScreen();
+    mainWindow.setFullScreen(next);
+    return mainWindow.isFullScreen();
   });
 
   ipcMain.handle('folders:get', async () => configuredFolders);

@@ -73,10 +73,12 @@ Grab the latest installers from **[GitHub Releases](https://github.com/yassoop/d
 ---
 
 ## Features
-- **3D Physical Media Shelf:** Browse your music as glossy 3D **2006 Lime Cases**, **Classic Clear CD Jewel cases**, or **12" Vinyl LP sleeves** with printed spines and favorite star badges.
-- **Tactile Case-to-Player Choreography:** Click any 3D case → it glides forward, swings open on its hinge, the disc lifts out and flies cleanly onto the center spindle of either the **Orbit Disc Deck** (with 48-bar 3D audio spectrum ring) or the **Classic Movie Walnut Turntable** (with animated S-shaped chrome tonearm & diamond needle).
-- **Cozy 3D Room Scenes:** Switch between **Studio Stage**, **Rainy Lo-Fi Desk** (animated falling 3D rain, warm brass desk lamp & walnut tabletop), and **2006 CRT Lounge** (silver CRT TV & retro white console tower).
-- **On-Demand 3D Lyrics Board:** Click **Lyrics** (or press `L`) to glide the 3D camera smoothly across the studio to a glowing 3D karaoke lyrics board with auto-fetched time-synced LRCLIB lyrics and click-to-seek.
+- **7 Physical 3D Case Styles:** **2006 Lime Case**, **Classic Clear CD Jewel**, **12" Vinyl LP Sleeve**, **Collector's SteelBook**, **Cyber MiniDisc (MD)**, **90s Cassette Norelco Box**, and **Deluxe Cardboard Digipak** — with proactive texture preloading for zero blank-cover flashes on fast scrolling.
+- **6 Selectable 3D Player Hardware Decks:** **Orbit Disc Deck** (48-bar 3D spectrum ring), **Classic Walnut Turntable** (animated chrome tonearm & diamond needle), **Vacuum Tube CD Deck** (glowing glass tubes & dancing analog VU meters), **80s Hi-Fi Boombox** (bass-pulsing speaker woofers & 12-bar LED EQ), **Linear-Tracking Turntable** (brushed silver & teak tangential laser rail), and **Y2K Transparent Discman**.
+- **7 Animated 3D Room Scenes & 8 Color Atmospheres:** **Studio Stage**, **Rainy Lo-Fi Desk**, **2006 CRT Lounge**, **Tokyo Neon Rooftop**, **Vinyl Record Shop** (swaying Edison bulbs & ON AIR neon), **Synthwave Horizon** (striped retro sun, neon grid & floating prisms), and **Zen Shoji Room** (glowing lantern & drifting 3D sakura petals) in both Light & Dark modes.
+- **Curved Collector's Wall Arc:** Focusing on Player View smoothly arranges your 3D cases into a curved collector's gallery behind the player, gliding right back when returning to the shelf.
+- **On-Demand Resizable 3D Wall Lyrics Board (`L`):** Smooth camera glide to an angled wall-mounted 3D screen with auto-fetched time-synced LRCLIB lyrics, click-to-seek, and live `75%–145%` (`S / M / L / XL`) resizing.
+- **Game-Style Fullscreen Mode (`F` / `F11`):** Full-bleed console-style immersive view.
 - **DiscBox Wrapped:** Interactive 6-slide story recap of your spins, minutes, Top 5 discs, Top Artist, and Listening Persona—complete with **1-click 1080×1920 vertical PNG poster export** for TikTok / Instagram Stories / X.
 - **Always-on-Top Mini Desk Widget:** Press `M` (or click the **Mini** icon) to shrink the player into a compact `340×340` floating spinning turntable/disc desk widget.
 - **"Now Spinning" Floating Badge Toast & UI Sound Effects:** Tactile rising chime and floating pill toast whenever a disc seats on the spindle.
@@ -94,7 +96,8 @@ Grab the latest installers from **[GitHub Releases](https://github.com/yassoop/d
 | `Space` | Play / Pause |
 | `Shift+←` / `Shift+→` or `,` / `.` | Jump back / forward 10 seconds |
 | `0`–`9` | Jump to 0%–90% of the current track |
-| `L` | Glide camera to / from the 3D Lyrics Board |
+| `L` | Glide camera to / from the resizable 3D Wall Lyrics Board |
+| `F` or `F11` | Toggle Game-Style Fullscreen Mode |
 | `M` | Toggle Always-on-Top Mini Desk Widget |
 | `Tab` | Switch between 3D Shelf View & Close-Up Player View |
 | `H` | Hide / Show bottom control bar |

@@ -7,6 +7,12 @@ import { getScenePalette, type ScenePalette } from '../theme/themes.ts';
 import { CaseCarousel3D } from './CaseCarousel3D.tsx';
 import { FLOOR_Y } from './choreography.ts';
 import { DiscPlayerDeck3D } from './DiscPlayerDeck3D.tsx';
+import {
+  BoomboxDeck3D,
+  DiscmanDeck3D,
+  LinearTurntable3D,
+  TubeCdDeck3D,
+} from './ExtraPlayerDecks3D.tsx';
 import { HeroRig3D } from './HeroRig3D.tsx';
 import { LYRICS_BOARD_POS, LYRICS_BOARD_ROT_Y, LyricsBoard3D } from './LyricsBoard3D.tsx';
 import { RoomEnvironments3D } from './RoomEnvironments3D.tsx';
@@ -286,7 +292,19 @@ export function NxeStage() {
           liteMode={lowGpuFloor}
         />
         {!miniWidgetMode && <CaseCarousel3D />}
-        {playerStyle === 'turntable' ? <TurntableDeck3D /> : <DiscPlayerDeck3D />}
+        {playerStyle === 'turntable' ? (
+          <TurntableDeck3D />
+        ) : playerStyle === 'tube_cd' ? (
+          <TubeCdDeck3D />
+        ) : playerStyle === 'boombox' ? (
+          <BoomboxDeck3D />
+        ) : playerStyle === 'linear_turntable' ? (
+          <LinearTurntable3D />
+        ) : playerStyle === 'discman' ? (
+          <DiscmanDeck3D />
+        ) : (
+          <DiscPlayerDeck3D />
+        )}
         <HeroRig3D />
         {!miniWidgetMode && <LyricsBoard3D />}
       </Canvas>

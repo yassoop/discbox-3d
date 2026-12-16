@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Track } from '../../shared/types.ts';
 import { getFilteredTracks, usePlayerStore } from '../store/playerStore.ts';
 import { CAROUSEL_FOCUS_POS } from './choreography.ts';
+import { preloadTrackTextures } from './textureManager.ts';
 import { XboxCase3D } from './XboxCase3D.tsx';
 
 const VISIBLE_HALF_WINDOW = 5;
@@ -19,7 +20,25 @@ interface CarouselSlotProps {
   onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
 }
 
-function computeSlotPose(offset: number, hovered: boolean, isFocused: boolean) {
+function computeSlotPose(
+  offset: number,
+  hovered: boolean,
+  isFocused: boolean,
+  playerFocused: boolean
+) {
+  if (playerFocused) {
+    // Curved Collector's Wall Arc behind the player when user focuses on Player View!
+    const clamped = Math.max(-5, Math.min(5, offset));
+    const angle = clamped * 0.25;
+    const radius = 5.1;
+    const x = Math.sin(angle) * radius;
+    const z = -2.25 - (radius - Math.cos(angle) * radius) * 0.55;
+    const y = 1.65 + Math.cos(angle) * 0.34;
+    const rotY = -angle * 0.85;
+    const scale = 0.66 - Math.abs(clamped) * 0.025;
+    return { x, y, z, rotY, scale };
+  }
+
   const absOff = Math.abs(offset);
   const sign = Math.sign(offset);
   const x = offset * 1.12 + sign * Math.min(absOff, 1) * 0.34;
@@ -51,7 +70,13 @@ function CarouselSlot({
 
   // Spawn directly at the true shelf slot pose so entering edge cases NEVER flash through center!
   const initialPose = useMemo(
-    () => computeSlotPose(index - scrollRef.current, false, isFocused),
+    () =>
+      computeSlotPose(
+        index - scrollRef.current,
+        false,
+        isFocused,
+        usePlayerStore.getState().cameraMode === 'player'
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
@@ -61,9 +86,15 @@ function CarouselSlot({
     if (!group) return;
 
     const dt = Math.min(delta, 0.05);
-    const { x, y, z, rotY, scale } = computeSlotPose(index - scrollRef.current, hovered, isFocused);
+    const playerFocused = usePlayerStore.getState().cameraMode === 'player';
+    const { x, y, z, rotY, scale } = computeSlotPose(
+      index - scrollRef.current,
+      hovered,
+      isFocused,
+      playerFocused
+    );
 
-    const k = 1 - Math.exp(-dt * 12);
+    const k = 1 - Math.exp(-dt * (playerFocused ? 6.5 : 12));
     group.position.x = THREE.MathUtils.lerp(group.position.x, x, k);
     group.position.y = THREE.MathUtils.lerp(group.position.y, y, k);
     group.position.z = THREE.MathUtils.lerp(group.position.z, z, k);
@@ -131,6 +162,12 @@ export function CaseCarousel3D() {
 
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const scrollRef = useRef(focusedIndex);
+  const liteMode = tvMode || mobileMode;
+
+  // Proactively pre-decode cover textures ±12 slots ahead so scrolling NEVER shows a blank cover!
+  useEffect(() => {
+    preloadTrackTextures(filtered, focusedIndex, liteMode, 12);
+  }, [filtered, focusedIndex, liteMode]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);

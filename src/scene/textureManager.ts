@@ -197,9 +197,10 @@ export function getXboxBannerTexture(): THREE.CanvasTexture {
   return cachedBannerTexture;
 }
 
-// LRU Cache for loaded textures (remote/local cover images + procedural fallbacks + spines)
-const MAX_CACHE_ENTRIES = 64;
+// Generous LRU Cache so 125+ track libraries stay GPU-resident with ZERO blank-cover flashes on fast scroll
+const MAX_CACHE_ENTRIES = 420;
 const textureCache = new Map<string, THREE.Texture>();
+const inFlightLoads = new Map<string, Promise<THREE.Texture | null>>();
 const loader = new THREE.TextureLoader();
 loader.setCrossOrigin('anonymous');
 
@@ -337,14 +338,91 @@ function touchCache(key: string, tex: THREE.Texture): void {
   }
 }
 
+function loadCoverImageOnce(url: string, liteMode: boolean): Promise<THREE.Texture | null> {
+  const imgKey = `img:${url}`;
+  const cached = textureCache.get(imgKey);
+  if (cached) {
+    touchCache(imgKey, cached);
+    return Promise.resolve(cached);
+  }
+  const existing = inFlightLoads.get(imgKey);
+  if (existing) return existing;
+
+  const promise = new Promise<THREE.Texture | null>((resolve) => {
+    loader.load(
+      url,
+      (loaded) => {
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.anisotropy = liteMode ? 1 : 8;
+        loaded.minFilter = liteMode ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+        loaded.magFilter = THREE.LinearFilter;
+        loaded.generateMipmaps = !liteMode;
+        loaded.needsUpdate = true;
+        touchCache(imgKey, loaded);
+        inFlightLoads.delete(imgKey);
+        resolve(loaded);
+      },
+      undefined,
+      () => {
+        inFlightLoads.delete(imgKey);
+        resolve(null);
+      }
+    );
+  });
+  inFlightLoads.set(imgKey, promise);
+  return promise;
+}
+
+/**
+ * Proactively pre-warms GPU cover textures (and desktop spines) for tracks within ±radius
+ * of the current carousel focus so newly entering far-left/far-right cases NEVER flash blank!
+ */
+export function preloadTrackTextures(
+  tracks: Track[],
+  centerIndex: number,
+  liteMode = false,
+  radius = 12
+): void {
+  if (tracks.length === 0) return;
+  const start = Math.max(0, centerIndex - radius);
+  const end = Math.min(tracks.length - 1, centerIndex + radius);
+  for (let i = start; i <= end; i += 1) {
+    const t = tracks[i];
+    if (!t) continue;
+    if (t.coverUrl) {
+      void loadCoverImageOnce(t.coverUrl, liteMode);
+    } else {
+      const procKey = `proc:${t.id}`;
+      if (!textureCache.has(procKey)) {
+        touchCache(procKey, createProceduralCoverTexture(t, liteMode));
+      }
+    }
+    if (!liteMode) {
+      const spineKey = `spine:${t.id}`;
+      if (!textureCache.has(spineKey)) {
+        touchCache(spineKey, createSpineTexture(t));
+      }
+    }
+  }
+}
+
 export function useTrackCoverTexture(
   track: Track | null | undefined,
   liteMode = false
 ): THREE.Texture | null {
   const [texture, setTexture] = useState<THREE.Texture | null>(() => {
     if (!track) return null;
-    const key = track.coverUrl ? `img:${track.coverUrl}` : `proc:${track.id}`;
-    return textureCache.get(key) ?? null;
+    if (track.coverUrl) {
+      const cachedImg = textureCache.get(`img:${track.coverUrl}`);
+      if (cachedImg) return cachedImg;
+    }
+    const procKey = `proc:${track.id}`;
+    let fallbackTex = textureCache.get(procKey);
+    if (!fallbackTex) {
+      fallbackTex = createProceduralCoverTexture(track, liteMode);
+      touchCache(procKey, fallbackTex);
+    }
+    return fallbackTex;
   });
 
   useEffect(() => {
@@ -376,27 +454,11 @@ export function useTrackCoverTexture(
 
     setTexture(fallbackTex);
 
-    loader.load(
-      track.coverUrl,
-      (loaded) => {
-        loaded.colorSpace = THREE.SRGBColorSpace;
-        loaded.anisotropy = liteMode ? 1 : 8;
-        loaded.minFilter = liteMode ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-        loaded.magFilter = THREE.LinearFilter;
-        loaded.generateMipmaps = !liteMode;
-        loaded.needsUpdate = true;
-        touchCache(imgKey, loaded);
-        if (!cancelled) {
-          setTexture(loaded);
-        }
-      },
-      undefined,
-      () => {
-        if (!cancelled) {
-          setTexture(fallbackTex ?? null);
-        }
+    void loadCoverImageOnce(track.coverUrl, liteMode).then((loaded) => {
+      if (!cancelled) {
+        setTexture(loaded ?? fallbackTex ?? null);
       }
-    );
+    });
 
     return () => {
       cancelled = true;

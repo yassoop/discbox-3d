@@ -75,12 +75,14 @@ export interface ElectronAPI {
   toggleCompanionMode: (enable: boolean) => Promise<boolean>;
   companionControl: (action: 'PlayPause' | 'Next' | 'Previous') => Promise<void>;
   setMiniWidgetMode: (enable: boolean) => Promise<boolean>;
+  toggleFullscreen: (enable?: boolean) => Promise<boolean>;
   getFolders: () => Promise<string[]>;
   addFolder: () => Promise<LibrarySnapshot | null>;
   removeFolder: (folderPath: string) => Promise<LibrarySnapshot>;
   onLibraryUpdated: (cb: (snapshot: LibrarySnapshot) => void) => () => void;
   onCoverUpdated: (cb: (event: CoverUpdateEvent) => void) => () => void;
   onCompanionTrack: (cb: (event: CompanionTrackEvent) => void) => () => void;
+  onFullscreenChanged: (cb: (isFullscreen: boolean) => void) => () => void;
 }
 
 declare global {

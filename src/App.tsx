@@ -80,6 +80,43 @@ export function App() {
     usePlayerStore.getState().setMiniWidgetMode(active);
   }, []);
 
+  const handleToggleFullscreen = useCallback(async () => {
+    const api = window.electronAPI;
+    if (api && typeof api.toggleFullscreen === 'function') {
+      const next = await api.toggleFullscreen();
+      usePlayerStore.getState().setIsFullscreen(next);
+      return;
+    }
+    if (typeof document !== 'undefined') {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          usePlayerStore.getState().setIsFullscreen(true);
+        } else {
+          await document.exitFullscreen();
+          usePlayerStore.getState().setIsFullscreen(false);
+        }
+      } catch {
+        // ignore unsupported browser fullscreen
+      }
+    }
+  }, []);
+
+  // Sync Electron & browser fullscreen events back to store
+  useEffect(() => {
+    const unsub = window.electronAPI?.onFullscreenChanged?.((fs) => {
+      usePlayerStore.getState().setIsFullscreen(fs);
+    });
+    const onBrowserFs = () => {
+      usePlayerStore.getState().setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onBrowserFs);
+    return () => {
+      unsub?.();
+      document.removeEventListener('fullscreenchange', onBrowserFs);
+    };
+  }, []);
+
   // Automatically fetch & cache lyrics whenever a song plays OR when gliding to the 3D Lyrics Board
   useEffect(() => {
     let targetId = seatedTrackId ?? incomingTrackId;
@@ -413,12 +450,15 @@ export function App() {
       } else if ((e.key === 'm' || e.key === 'M') && isElectronRuntime()) {
         e.preventDefault();
         void handleToggleMiniWidget(!store.miniWidgetMode);
+      } else if (e.key === 'f' || e.key === 'F' || e.key === 'F11') {
+        e.preventDefault();
+        void handleToggleFullscreen();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleToggleMiniWidget]);
+  }, [handleToggleMiniWidget, handleToggleFullscreen]);
 
   const handleRescan = useCallback(async () => {
     usePlayerStore.getState().setLoadingLibrary(true);
@@ -487,6 +527,7 @@ export function App() {
             onRescan={handleRescan}
             onRetryMissingCovers={handleRetryMissingCovers}
             onEnterMiniWidget={() => void handleToggleMiniWidget(true)}
+            onToggleFullscreen={() => void handleToggleFullscreen()}
             searchInputRef={searchInputRef}
           />
           <AchievementToast />

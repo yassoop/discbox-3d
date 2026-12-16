@@ -1104,7 +1104,7 @@ body,
 
 .nxe-style-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
@@ -1142,7 +1142,7 @@ body,
 
 .nxe-backdrop-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 
@@ -1481,6 +1481,35 @@ body,
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.lb-size-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(20, 34, 48, 0.08);
+  border: 1px solid rgba(20, 34, 48, 0.12);
+}
+
+.lyrics-board-screen.dark .lb-size-group {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.lb-size-pct {
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  min-width: 30px;
+  text-align: center;
+}
+
+.nxe-lyrics-size-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .lb-badge {

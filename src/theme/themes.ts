@@ -1,8 +1,39 @@
-export type CaseStyle = 'xbox360' | 'jewel' | 'vinyl';
-export type PlayerStyle = 'xbox_cd' | 'turntable';
-export type RoomScene = 'studio' | 'lofi_desk' | 'retro_2006';
+export type CaseStyle =
+  | 'xbox360'
+  | 'jewel'
+  | 'vinyl'
+  | 'steelbook'
+  | 'minidisc'
+  | 'cassette'
+  | 'digipak';
+
+export type PlayerStyle =
+  | 'xbox_cd'
+  | 'turntable'
+  | 'tube_cd'
+  | 'boombox'
+  | 'linear_turntable'
+  | 'discman';
+
+export type RoomScene =
+  | 'studio'
+  | 'lofi_desk'
+  | 'retro_2006'
+  | 'tokyo_rooftop'
+  | 'record_shop'
+  | 'synthwave_grid'
+  | 'zen_shoji';
+
 export type ColorMode = 'light' | 'dark';
-export type BackdropTheme = 'nxe' | 'sunset' | 'ocean' | 'gold' | 'neon';
+export type BackdropTheme =
+  | 'nxe'
+  | 'sunset'
+  | 'ocean'
+  | 'gold'
+  | 'neon'
+  | 'sakura'
+  | 'emerald'
+  | 'cobalt';
 
 export interface ScenePalette {
   bg: string;
@@ -68,6 +99,24 @@ export const BACKDROP_OPTIONS: BackdropOption[] = [
     swatchLight: 'linear-gradient(135deg, #ede9fe, #a855f7)',
     swatchDark: 'linear-gradient(135deg, #100921, #c084fc)',
   },
+  {
+    id: 'sakura',
+    label: 'Sakura Mist',
+    swatchLight: 'linear-gradient(135deg, #fff1f5, #f472b6)',
+    swatchDark: 'linear-gradient(135deg, #21101b, #f9a8d4)',
+  },
+  {
+    id: 'emerald',
+    label: 'Jade Matrix',
+    swatchLight: 'linear-gradient(135deg, #dcfce7, #10b981)',
+    swatchDark: 'linear-gradient(135deg, #061b16, #34d399)',
+  },
+  {
+    id: 'cobalt',
+    label: 'Midnight Cobalt',
+    swatchLight: 'linear-gradient(135deg, #e0e7ff, #4f46e5)',
+    swatchDark: 'linear-gradient(135deg, #090e26, #818cf8)',
+  },
 ];
 
 export const CASE_STYLE_OPTIONS: Array<{
@@ -75,9 +124,13 @@ export const CASE_STYLE_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { id: 'xbox360', label: '2006 Lime Case', description: 'Glossy lime-green retro disc case & CD' },
-  { id: 'jewel', label: 'Classic CD Jewel', description: 'Clear crystal jewel box & silver CD' },
+  { id: 'xbox360', label: '2006 Lime Case', description: 'Glossy lime-green retro disc box' },
+  { id: 'jewel', label: 'Classic CD Jewel', description: 'Clear crystal jewel box & CD' },
   { id: 'vinyl', label: 'Classic Vinyl LP', description: 'Cardboard record sleeve & 12" LP' },
+  { id: 'steelbook', label: 'SteelBook Metal', description: 'Brushed titanium collector case' },
+  { id: 'minidisc', label: 'Cyber MiniDisc', description: 'Translucent MD shell & shutter' },
+  { id: 'cassette', label: '90s Cassette Box', description: 'Clear Norelco J-card tape case' },
+  { id: 'digipak', label: 'Deluxe Digipak', description: 'Matte indie fold-out paper sleeve' },
 ];
 
 export const PLAYER_STYLE_OPTIONS: Array<{
@@ -85,12 +138,12 @@ export const PLAYER_STYLE_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { id: 'xbox_cd', label: 'Orbit Disc Deck', description: 'Glossy disc player & 3D spectrum ring' },
-  {
-    id: 'turntable',
-    label: 'Classic Turntable',
-    description: 'Movie-style record player with needle arm',
-  },
+  { id: 'xbox_cd', label: 'Orbit Disc Deck', description: 'Glossy deck & 48-bar 3D spectrum' },
+  { id: 'turntable', label: 'Classic Turntable', description: 'Walnut deck with chrome tonearm' },
+  { id: 'tube_cd', label: 'Vacuum Tube Deck', description: 'Glowing glass tubes & analog VUs' },
+  { id: 'boombox', label: '80s Hi-Fi Boombox', description: 'Bass-pulsing speakers & LED EQ' },
+  { id: 'linear_turntable', label: 'Linear Turntable', description: 'Silver & teak linear laser rail' },
+  { id: 'discman', label: 'Y2K Discman', description: 'Smoked-clear portable CD player' },
 ];
 
 export const ROOM_SCENE_OPTIONS: Array<{
@@ -100,7 +153,11 @@ export const ROOM_SCENE_OPTIONS: Array<{
 }> = [
   { id: 'studio', label: 'Studio Stage', description: 'Clean reflective gallery' },
   { id: 'lofi_desk', label: 'Rainy Lo-Fi Desk', description: 'Walnut desk, lamp & falling rain' },
-  { id: 'retro_2006', label: '2006 CRT Lounge', description: 'Retro CRT TV & 2006 white tower' },
+  { id: 'retro_2006', label: '2006 CRT Lounge', description: 'Retro CRT TV & white tower' },
+  { id: 'tokyo_rooftop', label: 'Tokyo Neon Roof', description: 'Neon signs & twilight skyline' },
+  { id: 'record_shop', label: 'Vinyl Record Shop', description: 'LP shelves, bulbs & ON AIR neon' },
+  { id: 'synthwave_grid', label: 'Synthwave Horizon', description: 'Retro sun, grid & floating prisms' },
+  { id: 'zen_shoji', label: 'Zen Shoji Room', description: 'Shoji screen, lantern & sakura' },
 ];
 
 export interface ThemePreset {
@@ -110,6 +167,7 @@ export interface ThemePreset {
   playerStyle: PlayerStyle;
   colorMode: ColorMode;
   backdropTheme: BackdropTheme;
+  roomScene?: RoomScene;
 }
 
 export const THEME_PRESETS: ThemePreset[] = [
@@ -120,46 +178,70 @@ export const THEME_PRESETS: ThemePreset[] = [
     playerStyle: 'xbox_cd',
     colorMode: 'light',
     backdropTheme: 'nxe',
-  },
-  {
-    id: 'midnight-360',
-    label: 'Midnight Lime',
-    caseStyle: 'xbox360',
-    playerStyle: 'xbox_cd',
-    colorMode: 'dark',
-    backdropTheme: 'nxe',
-  },
-  {
-    id: 'classic-cd',
-    label: 'Classic CD Hi-Fi',
-    caseStyle: 'jewel',
-    playerStyle: 'xbox_cd',
-    colorMode: 'light',
-    backdropTheme: 'ocean',
+    roomScene: 'studio',
   },
   {
     id: 'vinyl-lounge',
-    label: 'Classic Movie Vinyl',
+    label: 'Rainy Lo-Fi Vinyl',
     caseStyle: 'vinyl',
     playerStyle: 'turntable',
     colorMode: 'dark',
     backdropTheme: 'gold',
+    roomScene: 'lofi_desk',
   },
   {
-    id: 'daylight-turntable',
-    label: 'Warm Studio Turntable',
-    caseStyle: 'vinyl',
-    playerStyle: 'turntable',
-    colorMode: 'light',
-    backdropTheme: 'gold',
+    id: 'tokyo-tube',
+    label: 'Tokyo Tube Hi-Fi',
+    caseStyle: 'minidisc',
+    playerStyle: 'tube_cd',
+    colorMode: 'dark',
+    backdropTheme: 'cobalt',
+    roomScene: 'tokyo_rooftop',
   },
   {
-    id: 'cyber-prism',
-    label: 'Cyber Prism',
-    caseStyle: 'xbox360',
-    playerStyle: 'xbox_cd',
+    id: 'synth-boombox',
+    label: '80s Boombox Synth',
+    caseStyle: 'cassette',
+    playerStyle: 'boombox',
     colorMode: 'dark',
     backdropTheme: 'neon',
+    roomScene: 'synthwave_grid',
+  },
+  {
+    id: 'zen-sakura',
+    label: 'Zen Sakura Vinyl',
+    caseStyle: 'digipak',
+    playerStyle: 'linear_turntable',
+    colorMode: 'light',
+    backdropTheme: 'sakura',
+    roomScene: 'zen_shoji',
+  },
+  {
+    id: 'y2k-discman',
+    label: 'Y2K Discman Jewel',
+    caseStyle: 'jewel',
+    playerStyle: 'discman',
+    colorMode: 'dark',
+    backdropTheme: 'ocean',
+    roomScene: 'retro_2006',
+  },
+  {
+    id: 'record-shop-steel',
+    label: 'Record Shop Steel',
+    caseStyle: 'steelbook',
+    playerStyle: 'tube_cd',
+    colorMode: 'dark',
+    backdropTheme: 'gold',
+    roomScene: 'record_shop',
+  },
+  {
+    id: 'emerald-matrix',
+    label: 'Jade Matrix',
+    caseStyle: 'minidisc',
+    playerStyle: 'xbox_cd',
+    colorMode: 'dark',
+    backdropTheme: 'emerald',
+    roomScene: 'studio',
   },
 ];
 
@@ -289,6 +371,81 @@ const LIGHT_PALETTES: Record<BackdropTheme, ScenePalette> = {
     lightformerTintA: '#f3e8ff',
     lightformerTintB: '#cffafe',
   },
+  sakura: {
+    bg: '#fae8ef',
+    fog: '#f8e3eb',
+    floor: '#eed4de',
+    floorMirror: 0.42,
+    ribbon: '#fff2f7',
+    horizonArc: '#ec4899',
+    ambientColor: '#fff7fa',
+    ambientIntensity: 0.78,
+    hemiSky: '#ffffff',
+    hemiGround: '#cfa0b4',
+    hemiIntensity: 0.86,
+    keyLightColor: '#fff7f9',
+    keyLightIntensity: 1.54,
+    rimLightColor: '#fbcfe8',
+    backGlowColor: '#f472b6',
+    deckBody: '#fff8fb',
+    deckTrim: '#edd4df',
+    deckWell: '#2d1c26',
+    accent: '#db2777',
+    accentBright: '#f472b6',
+    accentDark: '#9d174d',
+    lightformerTintA: '#fce7f3',
+    lightformerTintB: '#ffe4e6',
+  },
+  emerald: {
+    bg: '#d9f2ea',
+    fog: '#d3eee5',
+    floor: '#bfe4d8',
+    floorMirror: 0.48,
+    ribbon: '#e8faf3',
+    horizonArc: '#10b981',
+    ambientColor: '#f2fffb',
+    ambientIntensity: 0.75,
+    hemiSky: '#ffffff',
+    hemiGround: '#7ab3a0',
+    hemiIntensity: 0.86,
+    keyLightColor: '#f8fffc',
+    keyLightIntensity: 1.54,
+    rimLightColor: '#a7f3d0',
+    backGlowColor: '#34d399',
+    deckBody: '#f0fbf7',
+    deckTrim: '#c6e8dc',
+    deckWell: '#132a24',
+    accent: '#059669',
+    accentBright: '#34d399',
+    accentDark: '#065f46',
+    lightformerTintA: '#d1fae5',
+    lightformerTintB: '#ccfbf1',
+  },
+  cobalt: {
+    bg: '#dfe4f8',
+    fog: '#dadff5',
+    floor: '#cbd3f0',
+    floorMirror: 0.5,
+    ribbon: '#eef1fc',
+    horizonArc: '#4f46e5',
+    ambientColor: '#f5f7ff',
+    ambientIntensity: 0.76,
+    hemiSky: '#ffffff',
+    hemiGround: '#8793c7',
+    hemiIntensity: 0.86,
+    keyLightColor: '#ffffff',
+    keyLightIntensity: 1.55,
+    rimLightColor: '#c7d2fe',
+    backGlowColor: '#6366f1',
+    deckBody: '#f4f6fd',
+    deckTrim: '#cfd7f2',
+    deckWell: '#171c36',
+    accent: '#4338ca',
+    accentBright: '#818cf8',
+    accentDark: '#312e81',
+    lightformerTintA: '#e0e7ff',
+    lightformerTintB: '#dbeafe',
+  },
 };
 
 const DARK_PALETTES: Record<BackdropTheme, ScenePalette> = {
@@ -416,6 +573,81 @@ const DARK_PALETTES: Record<BackdropTheme, ScenePalette> = {
     accentDark: '#7e22ce',
     lightformerTintA: '#c084fc',
     lightformerTintB: '#22d3ee',
+  },
+  sakura: {
+    bg: '#190d16',
+    fog: '#160b14',
+    floor: '#261422',
+    floorMirror: 0.58,
+    ribbon: '#2c1727',
+    horizonArc: '#f472b6',
+    ambientColor: '#ffe0f0',
+    ambientIntensity: 0.46,
+    hemiSky: '#8a5272',
+    hemiGround: '#160a13',
+    hemiIntensity: 0.66,
+    keyLightColor: '#fff2f8',
+    keyLightIntensity: 1.46,
+    rimLightColor: '#f9a8d4',
+    backGlowColor: '#ec4899',
+    deckBody: '#291724',
+    deckTrim: '#c49cb3',
+    deckWell: '#130911',
+    accent: '#ec4899',
+    accentBright: '#f9a8d4',
+    accentDark: '#be185d',
+    lightformerTintA: '#fbcfe8',
+    lightformerTintB: '#fda4af',
+  },
+  emerald: {
+    bg: '#051511',
+    fog: '#04120e',
+    floor: '#0b241d',
+    floorMirror: 0.64,
+    ribbon: '#0d2b22',
+    horizonArc: '#34d399',
+    ambientColor: '#ccffef',
+    ambientIntensity: 0.45,
+    hemiSky: '#3b826a',
+    hemiGround: '#05130f',
+    hemiIntensity: 0.66,
+    keyLightColor: '#effffa',
+    keyLightIntensity: 1.45,
+    rimLightColor: '#34d399',
+    backGlowColor: '#10b981',
+    deckBody: '#112922',
+    deckTrim: '#82bfa9',
+    deckWell: '#061410',
+    accent: '#10b981',
+    accentBright: '#6ee7b7',
+    accentDark: '#047857',
+    lightformerTintA: '#6ee7b7',
+    lightformerTintB: '#5eead4',
+  },
+  cobalt: {
+    bg: '#070b1e',
+    fog: '#060a1b',
+    floor: '#0f1636',
+    floorMirror: 0.66,
+    ribbon: '#131c42',
+    horizonArc: '#818cf8',
+    ambientColor: '#d9e0ff',
+    ambientIntensity: 0.45,
+    hemiSky: '#4c5ba6',
+    hemiGround: '#060918',
+    hemiIntensity: 0.68,
+    keyLightColor: '#f0f4ff',
+    keyLightIntensity: 1.46,
+    rimLightColor: '#38bdf8',
+    backGlowColor: '#6366f1',
+    deckBody: '#141c3b',
+    deckTrim: '#8f9ed4',
+    deckWell: '#070b1c',
+    accent: '#6366f1',
+    accentBright: '#a5b4fc',
+    accentDark: '#4338ca',
+    lightformerTintA: '#a5b4fc',
+    lightformerTintB: '#7dd3fc',
   },
 };
 

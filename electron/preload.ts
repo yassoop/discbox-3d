@@ -20,6 +20,7 @@ const api: ElectronAPI = {
   companionControl: (action: 'PlayPause' | 'Next' | 'Previous') =>
     ipcRenderer.invoke('companion:control', action),
   setMiniWidgetMode: (enable: boolean) => ipcRenderer.invoke('window:mini-widget', enable),
+  toggleFullscreen: (enable?: boolean) => ipcRenderer.invoke('window:fullscreen', enable),
   getFolders: () => ipcRenderer.invoke('folders:get'),
   addFolder: () => ipcRenderer.invoke('folders:add'),
   removeFolder: (folderPath: string) => ipcRenderer.invoke('folders:remove', folderPath),
@@ -43,6 +44,13 @@ const api: ElectronAPI = {
     };
     ipcRenderer.on('companion:track', handler);
     return () => ipcRenderer.removeListener('companion:track', handler);
+  },
+  onFullscreenChanged: (cb: (isFullscreen: boolean) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, isFullscreen: boolean) => {
+      cb(isFullscreen);
+    };
+    ipcRenderer.on('window:fullscreen-changed', handler);
+    return () => ipcRenderer.removeListener('window:fullscreen-changed', handler);
   },
 };
 
