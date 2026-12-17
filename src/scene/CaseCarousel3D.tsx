@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Track } from '../../shared/types.ts';
-import { getFilteredTracks, usePlayerStore } from '../store/playerStore.ts';
+import { getFilteredTracks, resolveGraphicsTier, usePlayerStore } from '../store/playerStore.ts';
 import { CAROUSEL_FOCUS_POS } from './choreography.ts';
 import { preloadTrackTextures } from './textureManager.ts';
 import { XboxCase3D } from './XboxCase3D.tsx';
@@ -160,7 +160,10 @@ export function CaseCarousel3D() {
   const phase = usePlayerStore((s) => s.phase);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const halfWindow = tvMode || mobileMode ? 2 : VISIBLE_HALF_WINDOW;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const tier = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode);
+  const halfWindow = tier === 'performance' ? 2 : tier === 'hd' ? 3 : VISIBLE_HALF_WINDOW;
+  const liteMode = tier === 'performance';
   const setFocusedIndex = usePlayerStore((s) => s.setFocusedIndex);
   const selectAndLoadTrack = usePlayerStore((s) => s.selectAndLoadTrack);
   const setContextMenu = usePlayerStore((s) => s.setContextMenu);
@@ -190,7 +193,6 @@ export function CaseCarousel3D() {
 
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const scrollRef = useRef(focusedIndex);
-  const liteMode = tvMode || mobileMode;
 
   // Proactively pre-decode cover textures ±12 slots ahead so scrolling NEVER shows a blank cover!
   useEffect(() => {

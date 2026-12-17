@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { audioSpectrumBars, SPECTRUM_BAR_COUNT } from '../audio/spectrumBus.ts';
-import { usePlayerStore } from '../store/playerStore.ts';
+import { resolveGraphicsTier, usePlayerStore } from '../store/playerStore.ts';
 import { getScenePalette } from '../theme/themes.ts';
 import {
   DECK_LID_OPEN_ANGLE,
@@ -64,7 +64,8 @@ export function TubeCdDeck3D() {
   const colorMode = usePlayerStore((s) => s.colorMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const liteMode = tvMode || mobileMode;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const liteMode = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode) === 'performance';
 
   const plinthY = FLOOR_Y + 0.22;
   const plinthTopY = FLOOR_Y + 0.37;
@@ -213,7 +214,8 @@ export function BoomboxDeck3D() {
   const colorMode = usePlayerStore((s) => s.colorMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const liteMode = tvMode || mobileMode;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const liteMode = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode) === 'performance';
   const palette = getScenePalette(backdropTheme, colorMode);
 
   const plinthY = FLOOR_Y + 0.24;
@@ -359,7 +361,8 @@ export function LinearTurntable3D() {
   const colorMode = usePlayerStore((s) => s.colorMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const liteMode = tvMode || mobileMode;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const liteMode = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode) === 'performance';
   const palette = getScenePalette(backdropTheme, colorMode);
 
   const plinthY = FLOOR_Y + 0.18;
@@ -502,7 +505,8 @@ export function DiscmanDeck3D() {
   const colorMode = usePlayerStore((s) => s.colorMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const liteMode = tvMode || mobileMode;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const liteMode = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode) === 'performance';
   const palette = getScenePalette(backdropTheme, colorMode);
 
   const bodyY = FLOOR_Y + 0.24;

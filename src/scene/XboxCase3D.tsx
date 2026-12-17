@@ -2,7 +2,7 @@ import { useMemo, type RefObject } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type * as THREE from 'three';
 import type { Track } from '../../shared/types.ts';
-import { usePlayerStore } from '../store/playerStore.ts';
+import { resolveGraphicsTier, usePlayerStore } from '../store/playerStore.ts';
 import { CASE_DISC_LOCAL_OFFSET } from './choreography.ts';
 import { OpticalDisc3D } from './OpticalDisc3D.tsx';
 import {
@@ -52,7 +52,9 @@ export function XboxCase3D({
   const caseStyle = usePlayerStore((s) => s.caseStyle);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const liteMode = tvMode || mobileMode;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const tier = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode);
+  const liteMode = tier === 'performance';
 
   const coverTex = useTrackCoverTexture(track, liteMode);
   const spineTex = useTrackSpineTexture(track, liteMode);
@@ -181,8 +183,16 @@ export function XboxCase3D({
       >
         <mesh position={[0, 0, -0.02]}>
           <boxGeometry args={[w, h, d - 0.04]} />
-          <meshLambertMaterial color={shellColor} />
+          <meshPhongMaterial color={shellColor} shininess={48} specular="#a8c2d8" />
         </mesh>
+
+        {/* Collector's Back Cover Texture (so 360° Flip & Inspect works in Performance mode too!) */}
+        {backCoverTex && (
+          <mesh position={[0, 0, -halfD - 0.004]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[w - 0.08, h - 0.08]} />
+            <meshBasicMaterial map={backCoverTex} />
+          </mesh>
+        )}
 
         {showInnerDisc && (
           <group

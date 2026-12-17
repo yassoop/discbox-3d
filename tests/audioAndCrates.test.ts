@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '../shared/types.ts';
 import { EQ_FREQUENCIES, EQ_PRESETS } from '../src/audio/eqPresets.ts';
-import { getFilteredTracks, usePlayerStore } from '../src/store/playerStore.ts';
+import { getFilteredTracks, resolveGraphicsTier, usePlayerStore } from '../src/store/playerStore.ts';
 import { getScenePalette } from '../src/theme/themes.ts';
 
 function makeTracks(): Track[] {
@@ -152,5 +152,13 @@ describe('EQ, Up Next Queue, Custom Record Crates, Sleep Timer & Adaptive Lighti
     expect(adapted.accentBright).toBe('#ff85b8');
     expect(adapted.accentDark).toBe('#a81c58');
     expect(adapted.horizonArc).toBe('#ff85b8');
+  });
+
+  it('resolves graphics quality tiers cleanly for Desktop, Android Phone, and Android TV', () => {
+    expect(resolveGraphicsTier('auto', false, false)).toBe('ultra');
+    expect(resolveGraphicsTier('auto', false, true)).toBe('hd');
+    expect(resolveGraphicsTier('auto', true, false)).toBe('hd');
+    expect(resolveGraphicsTier('performance', false, false)).toBe('performance');
+    expect(resolveGraphicsTier('ultra', false, true)).toBe('ultra');
   });
 });

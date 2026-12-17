@@ -67,12 +67,18 @@ Grab the latest installers from **[GitHub Releases](https://github.com/yassoop/d
 | **Portable Any Linux (NixOS, Void, Gentoo, etc.)** | `.tar.gz` | Extract, run `./discbox-3d` (or `./install-desktop.sh` for app menu) |
 | **Windows 10 / 11 (x64)** | Setup `.exe` / Portable `.exe` | Double-click installer or portable `.exe` |
 | **macOS (Apple Silicon & Intel)** | `.dmg` / `.zip` | Open `.dmg` and drag to Applications |
-| **Android Phone** | `DiscBox-3D-Phone.apk` | Sideload APK (touch-optimized, scans local device audio) |
-| **Android TV Box / Google TV** | `DiscBox-3D-AndroidTV.apk` | Sideload APK (10-foot D-Pad remote UI + Wi-Fi TV streaming) |
+| **Android Phone** | `DiscBox-3D-Phone.apk` | Sideload APK (HD 3D graphics + Performance/HD/Ultra selector, local audio) |
+| **Android TV Box / Google TV** | `DiscBox-3D-AndroidTV.apk` | Sideload APK (HD 3D 10-foot D-Pad remote UI + Wi-Fi TV streaming) |
 
 ---
 
 ## Features
+- **Album-Art Adaptive Lighting:** Automatically samples dominant vibrant colors from the playing album cover to tint 3D studio lights, horizon arc, spectrum ring, lyrics wall halo, and HUD accents (toggleable in Settings).
+- **360° Flip & Inspect 3D Case Mode (`I`):** Pull any 3D case close to center camera and drag freely to spin 360°—revealing a procedural **Collector's Back Cover** (track specs, duration, album, spin count, serial `#001/N`, and barcode).
+- **Upgraded Android HD 3D Graphics & Quality Selector:** Android Phone & Android TV now ship with crisp antialiased HD 3D rendering, baked studio softbox reflections, glossy specular studio floors, 512px mipmapped covers, and all 7 animated 3D Room Environments—plus a **3D Graphics Quality** switch (`Auto / Performance / HD 3D / Ultra 3D`) in Settings.
+- **Tactile Physics & Living Studio Polish:** Cursor-driven holographic 3D hover tilt on the focused case, click-and-drag scrubbing directly on the spinning 3D disc platter, subtle idle camera breathing, and floating sunlit studio dust motes.
+- **Cozy Ambient Soundscape Mixer:** Pure Web Audio synthesized **Rain on Window** and **Warm Vinyl Crackle** with independent volume sliders (0 external audio files).
+- **5-Band Real Web Audio Equalizer, Queue Drawer (`Q`), Custom Record Crates & Sleep Timer:** 5-band parametric EQ (`60Hz–12kHz`) with 6 presets, slide-out **Up Next** queue drawer with reordering, custom **3D Record Crates (Playlists)** filter pills in the top bar, and a `15m / 30m / 60m` Sleep Timer with a gentle 15-second fade-out.
 - **7 Physical 3D Case Styles:** **2006 Lime Case**, **Classic Clear CD Jewel**, **12" Vinyl LP Sleeve**, **Collector's SteelBook**, **Cyber MiniDisc (MD)**, **90s Cassette Norelco Box**, and **Deluxe Cardboard Digipak** — with proactive texture preloading for zero blank-cover flashes on fast scrolling.
 - **6 Selectable 3D Player Hardware Decks:** **Orbit Disc Deck** (48-bar 3D spectrum ring), **Classic Walnut Turntable** (animated chrome tonearm & diamond needle), **Vacuum Tube CD Deck** (glowing glass tubes & dancing analog VU meters), **80s Hi-Fi Boombox** (bass-pulsing speaker woofers & 12-bar LED EQ), **Linear-Tracking Turntable** (brushed silver & teak tangential laser rail), and **Y2K Transparent Discman**.
 - **7 Animated 3D Room Scenes & 8 Color Atmospheres:** **Studio Stage**, **Rainy Lo-Fi Desk**, **2006 CRT Lounge**, **Tokyo Neon Rooftop**, **Vinyl Record Shop** (swaying Edison bulbs & ON AIR neon), **Synthwave Horizon** (striped retro sun, neon grid & floating prisms), and **Zen Shoji Room** (glowing lantern & drifting 3D sakura petals) in both Light & Dark modes.
@@ -96,6 +102,8 @@ Grab the latest installers from **[GitHub Releases](https://github.com/yassoop/d
 | `Space` | Play / Pause |
 | `Shift+←` / `Shift+→` or `,` / `.` | Jump back / forward 10 seconds |
 | `0`–`9` | Jump to 0%–90% of the current track |
+| `I` | Open / Close 360° Flip & Inspect 3D Case Mode (with Collector's Back Cover) |
+| `Q` | Toggle Up Next Queue Drawer |
 | `L` | Glide camera to / from the resizable 3D Wall Lyrics Board |
 | `F` or `F11` | Toggle Game-Style Fullscreen Mode |
 | `M` | Toggle Always-on-Top Mini Desk Widget |

@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { audioSpectrumBars, SPECTRUM_BAR_COUNT } from '../audio/spectrumBus.ts';
-import { usePlayerStore } from '../store/playerStore.ts';
+import { resolveGraphicsTier, usePlayerStore } from '../store/playerStore.ts';
 import { getScenePalette } from '../theme/themes.ts';
 import {
   DECK_LID_HINGE_LOCAL_Z,
@@ -40,7 +40,8 @@ export function DiscPlayerDeck3D() {
   const adaptiveAccent = usePlayerStore((s) => s.adaptiveAccent);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const liteMode = tvMode || mobileMode;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const liteMode = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode) === 'performance';
   const palette = getScenePalette(backdropTheme, colorMode, adaptiveLighting ? adaptiveAccent : null);
 
   const deckHeight = SPINDLE_WORLD.y - FLOOR_Y;

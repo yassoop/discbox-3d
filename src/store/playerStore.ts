@@ -81,6 +81,19 @@ function detectInitialMobileMode(): boolean {
   }
 }
 
+export type GraphicsQuality = 'auto' | 'performance' | 'hd' | 'ultra';
+export type ResolvedGraphicsTier = 'performance' | 'hd' | 'ultra';
+
+export function resolveGraphicsTier(
+  quality: GraphicsQuality,
+  tvMode: boolean,
+  mobileMode: boolean
+): ResolvedGraphicsTier {
+  if (quality !== 'auto') return quality;
+  if (tvMode || mobileMode) return 'hd';
+  return 'ultra';
+}
+
 export interface CaseContextMenuState {
   trackId: string;
   x: number;
@@ -98,6 +111,7 @@ const LS_BACKDROP = 'x360:backdrop';
 const LS_ROOM_SCENE = 'x360:roomScene';
 const LS_AUTO_HIDE = 'x360:autoHideControls';
 const LS_LYRICS_SCALE = 'x360:lyricsScale';
+const LS_GRAPHICS_QUALITY = 'x360:graphicsQuality';
 const LS_ADAPTIVE_LIGHTING = 'x360:adaptiveLighting';
 const LS_RAIN_VOL = 'x360:rainVolume';
 const LS_CRACKLE_VOL = 'x360:vinylCrackleVolume';
@@ -159,6 +173,7 @@ interface PlayerState {
   listeningStats: ListeningStats;
   tvMode: boolean;
   mobileMode: boolean;
+  graphicsQuality: GraphicsQuality;
   remoteZone: RemoteZone;
   remoteDockIndex: number;
   caseStyle: CaseStyle;
@@ -236,6 +251,7 @@ interface PlayerState {
   setCaseStyle: (style: CaseStyle) => void;
   setPlayerStyle: (style: PlayerStyle) => void;
   setRoomScene: (scene: RoomScene) => void;
+  setGraphicsQuality: (quality: GraphicsQuality) => void;
   setMiniWidgetMode: (on: boolean) => void;
   setIsFullscreen: (on: boolean) => void;
   setLyricsScale: (scale: number) => void;
@@ -383,6 +399,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   listeningStats: loadListeningStats(),
   tvMode: detectInitialTvMode(),
   mobileMode: detectInitialMobileMode(),
+  graphicsQuality: readStorageJson<GraphicsQuality>(LS_GRAPHICS_QUALITY, 'auto'),
   remoteZone: 'shelf',
   remoteDockIndex: 1, // Play/Pause centered
   caseStyle: readStorageJson<CaseStyle>(LS_CASE_STYLE, 'xbox360'),
@@ -675,6 +692,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     writeStorageJson(LS_ROOM_SCENE, roomScene);
     nxeSfx.playFlipTick();
     set({ roomScene });
+  },
+  setGraphicsQuality: (graphicsQuality) => {
+    writeStorageJson(LS_GRAPHICS_QUALITY, graphicsQuality);
+    nxeSfx.playFlipTick();
+    set({ graphicsQuality });
   },
   setMiniWidgetMode: (miniWidgetMode) =>
     set((state) => ({

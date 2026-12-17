@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei';
 import * as THREE from 'three';
-import { usePlayerStore } from '../store/playerStore.ts';
+import {
+  resolveGraphicsTier,
+  usePlayerStore,
+  type ResolvedGraphicsTier,
+} from '../store/playerStore.ts';
 import { getScenePalette, type ScenePalette } from '../theme/themes.ts';
 import { CaseCarousel3D } from './CaseCarousel3D.tsx';
 import { FLOOR_Y } from './choreography.ts';
@@ -88,15 +92,24 @@ function CameraController() {
   return null;
 }
 
-function StudioBackdrop({ palette, liteMode }: { palette: ScenePalette; liteMode: boolean }) {
+function StudioBackdrop({
+  palette,
+  tier,
+}: {
+  palette: ScenePalette;
+  tier: ResolvedGraphicsTier;
+}) {
+  const isPerf = tier === 'performance';
+  const isUltra = tier === 'ultra';
   return (
     <group>
-      {/* Glossy studio floor (ultra-fast Lambert shader on Android TV / Phone GPUs) */}
-      <mesh position={[0, FLOOR_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow={!liteMode}>
+      {/* Glossy studio floor:
+          - Ultra: Real-time MeshReflectorMaterial mirror floor
+          - HD (Android Phone & TV default): Specular PBR studio floor + soft radial stage glow pool
+          - Performance: Fast specular Phong floor */}
+      <mesh position={[0, FLOOR_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow={isUltra}>
         <planeGeometry args={[48, 48]} />
-        {liteMode ? (
-          <meshLambertMaterial color={palette.floor} />
-        ) : (
+        {isUltra ? (
           <MeshReflectorMaterial
             blur={[320, 90]}
             resolution={512}
@@ -110,26 +123,51 @@ function StudioBackdrop({ palette, liteMode }: { palette: ScenePalette; liteMode
             metalness={0.26}
             mirror={palette.floorMirror}
           />
+        ) : tier === 'hd' ? (
+          <meshStandardMaterial
+            color={palette.floor}
+            roughness={0.26}
+            metalness={0.38}
+            envMapIntensity={1.25}
+          />
+        ) : (
+          <meshPhongMaterial
+            color={palette.floor}
+            specular={palette.rimLightColor}
+            shininess={42}
+          />
         )}
       </mesh>
 
+      {/* Subtle glowing radial spotlight pool on floor for HD/Performance (zero extra render pass!) */}
+      {!isUltra && (
+        <mesh position={[0, FLOOR_Y + 0.005, 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[4.4, 48]} />
+          <meshBasicMaterial
+            color={palette.accentBright}
+            transparent
+            opacity={tier === 'hd' ? 0.14 : 0.09}
+          />
+        </mesh>
+      )}
+
       {/* Glowing themed floor horizon arc */}
       <mesh position={[0, FLOOR_Y + 0.008, -1.6]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[4.4, 4.56, liteMode ? 40 : 96, 1, Math.PI * 0.12, Math.PI * 0.76]} />
-        <meshBasicMaterial color={palette.horizonArc} transparent opacity={0.58} />
+        <ringGeometry args={[4.4, 4.56, isPerf ? 48 : 96, 1, Math.PI * 0.12, Math.PI * 0.76]} />
+        <meshBasicMaterial color={palette.horizonArc} transparent opacity={0.65} />
       </mesh>
 
       {/* Curved studio backdrop ribbon in the distance */}
       <mesh position={[0, 3.2, -9.5]} rotation={[0.08, 0, 0]}>
-        <cylinderGeometry args={[18, 18, 11, liteMode ? 24 : 48, 1, true, Math.PI * 0.72, Math.PI * 0.56]} />
-        {liteMode ? (
-          <meshLambertMaterial color={palette.ribbon} side={THREE.BackSide} />
+        <cylinderGeometry args={[18, 18, 11, isPerf ? 28 : 48, 1, true, Math.PI * 0.72, Math.PI * 0.56]} />
+        {isPerf ? (
+          <meshPhongMaterial color={palette.ribbon} side={THREE.BackSide} shininess={18} />
         ) : (
           <meshStandardMaterial
             color={palette.ribbon}
             side={THREE.BackSide}
-            roughness={0.72}
-            metalness={0.06}
+            roughness={0.68}
+            metalness={0.1}
           />
         )}
       </mesh>
@@ -137,28 +175,26 @@ function StudioBackdrop({ palette, liteMode }: { palette: ScenePalette; liteMode
   );
 }
 
-const DUST_COUNT = 42;
-
-function StudioDustMotes({ color }: { color: string }) {
+function StudioDustMotes({ color, count = 42 }: { color: string; count?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const motes = useMemo(
     () =>
-      Array.from({ length: DUST_COUNT }, (_, i) => ({
+      Array.from({ length: count }, (_, i) => ({
         x: -5.4 + ((i * 2.37) % 10.8),
         y: -0.4 + ((i * 1.13) % 4.6),
         z: -2.8 + ((i * 1.49) % 5.6),
         speed: 0.08 + (i % 5) * 0.028,
         phase: i * 0.85,
       })),
-    []
+    [count]
   );
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     if (!ref.current) return;
     const t = state.clock.elapsedTime;
-    for (let i = 0; i < DUST_COUNT; i += 1) {
+    for (let i = 0; i < count; i += 1) {
       const m = motes[i];
       m.y += m.speed * dt;
       if (m.y > 4.2) m.y = -0.4;
@@ -171,7 +207,7 @@ function StudioDustMotes({ color }: { color: string }) {
   });
 
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, DUST_COUNT]}>
+    <instancedMesh ref={ref} args={[undefined, undefined, count]}>
       <sphereGeometry args={[0.018, 6, 6]} />
       <meshBasicMaterial color={color} transparent opacity={0.34} />
     </instancedMesh>
@@ -192,7 +228,17 @@ export function NxeStage() {
   const miniWidgetMode = usePlayerStore((s) => s.miniWidgetMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
-  const lowGpuFloor = tvMode || mobileMode;
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const tier = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode);
+  const isPerf = tier === 'performance';
+  const isUltra = tier === 'ultra';
+  const canvasDpr: number | [number, number] = isPerf
+    ? 0.9
+    : isUltra
+      ? [1, 2]
+      : tvMode
+        ? 1.15
+        : [1, 1.65];
 
   const palette = useMemo(
     () => getScenePalette(backdropTheme, colorMode, adaptiveLighting ? adaptiveAccent : null),
@@ -253,34 +299,33 @@ export function NxeStage() {
       }}
     >
       <Canvas
-        shadows={!lowGpuFloor}
-        dpr={tvMode ? 0.85 : mobileMode ? 1 : [1, 2]}
+        key={`canvas-${tier}`}
+        shadows={isUltra}
+        dpr={canvasDpr}
         camera={{ position: [0, 2.08, 6.75], fov: 40, near: 0.1, far: 80 }}
         gl={{
-          antialias: !lowGpuFloor,
+          antialias: !isPerf,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: colorMode === 'dark' ? 1.12 : 1.05,
+          toneMappingExposure: colorMode === 'dark' ? 1.14 : 1.06,
         }}
       >
         <color attach="background" args={[palette.bg]} />
         <fog attach="fog" args={[palette.fog, 11, 28]} />
 
-        {/* Dynamic Studio Lighting (ultra-lean 2-light rig on Android TV / Phone GPUs) */}
+        {/* Dynamic Studio Lighting: Full rich studio rig on HD (Android default) & Ultra (Desktop) */}
         <ambientLight
-          intensity={lowGpuFloor ? palette.ambientIntensity + 0.35 : palette.ambientIntensity}
+          intensity={isPerf ? palette.ambientIntensity + 0.3 : palette.ambientIntensity}
           color={palette.ambientColor}
         />
-        {!lowGpuFloor && (
-          <hemisphereLight
-            args={[palette.hemiSky, palette.hemiGround, palette.hemiIntensity]}
-          />
-        )}
+        <hemisphereLight
+          args={[palette.hemiSky, palette.hemiGround, isPerf ? palette.hemiIntensity * 0.85 : palette.hemiIntensity]}
+        />
         <directionalLight
           position={[4.5, 8.5, 6.5]}
           intensity={palette.keyLightIntensity}
           color={palette.keyLightColor}
-          castShadow={!lowGpuFloor}
+          castShadow={isUltra}
           shadow-mapSize={[1024, 1024]}
           shadow-camera-near={1}
           shadow-camera-far={24}
@@ -289,18 +334,22 @@ export function NxeStage() {
           shadow-camera-top={6}
           shadow-camera-bottom={-4}
         />
-        {!lowGpuFloor && (
+        {!isPerf && (
           <>
-            <directionalLight position={[-6, 4, 3]} intensity={0.75} color={palette.rimLightColor} />
+            <directionalLight position={[-6, 4, 3]} intensity={0.8} color={palette.rimLightColor} />
             <pointLight
               position={[0, 3.5, -2.5]}
-              intensity={colorMode === 'dark' ? 1.65 : 1.1}
+              intensity={colorMode === 'dark' ? 1.65 : 1.15}
               color={palette.backGlowColor}
               distance={14}
             />
 
-            {/* Procedural offline studio softbox reflections (Desktop only) */}
-            <Environment key={`${backdropTheme}-${colorMode}`} resolution={256} frames={1}>
+            {/* Single-frame baked studio softbox reflections: 0 per-frame GPU cost on HD Android & Ultra Desktop! */}
+            <Environment
+              key={`${backdropTheme}-${colorMode}-${tier}`}
+              resolution={isUltra ? 256 : 64}
+              frames={1}
+            >
               <Lightformer
                 form="rect"
                 intensity={colorMode === 'dark' ? 1.8 : 2.2}
@@ -337,13 +386,13 @@ export function NxeStage() {
         )}
 
         <CameraController />
-        <StudioBackdrop palette={palette} liteMode={lowGpuFloor} />
-        {!lowGpuFloor && <StudioDustMotes color={palette.accentBright} />}
+        <StudioBackdrop palette={palette} tier={tier} />
+        {!isPerf && <StudioDustMotes color={palette.accentBright} count={isUltra ? 42 : 24} />}
         <RoomEnvironments3D
           roomScene={roomScene}
           palette={palette}
           darkMode={colorMode === 'dark'}
-          liteMode={lowGpuFloor}
+          liteMode={isPerf}
         />
         {!miniWidgetMode && <CaseCarousel3D />}
         {playerStyle === 'turntable' ? (

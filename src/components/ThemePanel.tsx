@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { EQ_LABELS, EQ_PRESETS, type EqPresetId } from '../audio/eqPresets.ts';
-import { usePlayerStore } from '../store/playerStore.ts';
+import { resolveGraphicsTier, usePlayerStore, type GraphicsQuality } from '../store/playerStore.ts';
 import {
   BACKDROP_OPTIONS,
   CASE_STYLE_OPTIONS,
@@ -37,6 +37,9 @@ export function ThemePanel() {
   const lyricsScale = usePlayerStore((s) => s.lyricsScale);
   const companionMode = usePlayerStore((s) => s.companionMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
+  const mobileMode = usePlayerStore((s) => s.mobileMode);
+  const graphicsQuality = usePlayerStore((s) => s.graphicsQuality);
+  const resolvedTier = resolveGraphicsTier(graphicsQuality, tvMode, mobileMode);
   const adaptiveLighting = usePlayerStore((s) => s.adaptiveLighting);
   const rainVolume = usePlayerStore((s) => s.rainVolume);
   const vinylCrackleVolume = usePlayerStore((s) => s.vinylCrackleVolume);
@@ -58,6 +61,7 @@ export function ThemePanel() {
   const setWrappedOpen = usePlayerStore((s) => s.setWrappedOpen);
   const setTvModalOpen = usePlayerStore((s) => s.setTvModalOpen);
   const setCompanionMode = usePlayerStore((s) => s.setCompanionMode);
+  const setGraphicsQuality = usePlayerStore((s) => s.setGraphicsQuality);
   const toggleAdaptiveLighting = usePlayerStore((s) => s.toggleAdaptiveLighting);
   const setRainVolume = usePlayerStore((s) => s.setRainVolume);
   const setVinylCrackleVolume = usePlayerStore((s) => s.setVinylCrackleVolume);
@@ -156,6 +160,32 @@ export function ThemePanel() {
             {adaptiveLighting ? 'ON' : 'OFF'}
           </span>
         </button>
+
+        {/* 3D Graphics Quality Selector (Auto / Performance / HD 3D / Ultra 3D) */}
+        <div style={{ marginTop: 10 }}>
+          <span className="nxe-theme-label">
+            3D Graphics Quality (Active: {resolvedTier.toUpperCase()})
+          </span>
+          <div className="eq-presets-row" style={{ marginTop: 6 }}>
+            {(
+              [
+                { id: 'auto', label: 'Auto' },
+                { id: 'performance', label: 'Performance' },
+                { id: 'hd', label: 'HD 3D' },
+                { id: 'ultra', label: 'Ultra 3D' },
+              ] as Array<{ id: GraphicsQuality; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`nxe-preset-chip ${graphicsQuality === opt.id ? 'active' : ''}`}
+                onClick={() => setGraphicsQuality(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Cozy Ambient Soundscapes (Pure Web Audio Rain + Vinyl Crackle) */}
@@ -375,7 +405,7 @@ export function ThemePanel() {
 
       {/* 3D Room Environment */}
       <div className="nxe-theme-section">
-        <span className="nxe-theme-label">3D Room Environment (Desktop)</span>
+        <span className="nxe-theme-label">3D Room Environment (HD &amp; Ultra)</span>
         <div className="nxe-style-grid">
           {ROOM_SCENE_OPTIONS.map((opt) => (
             <button
