@@ -26,6 +26,8 @@ interface XboxCase3DProps {
   onContextMenu?: (e: ThreeEvent<MouseEvent>) => void;
   onPointerOver?: () => void;
   onPointerOut?: () => void;
+  onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
+  backCoverTex?: THREE.Texture | null;
 }
 
 /**
@@ -44,6 +46,8 @@ export function XboxCase3D({
   onContextMenu,
   onPointerOver,
   onPointerOut,
+  onPointerMove,
+  backCoverTex,
 }: XboxCase3DProps) {
   const caseStyle = usePlayerStore((s) => s.caseStyle);
   const tvMode = usePlayerStore((s) => s.tvMode);
@@ -249,7 +253,24 @@ export function XboxCase3D({
         e.stopPropagation();
         onPointerOut();
       }}
+      onPointerMove={(e) => {
+        if (!onPointerMove) return;
+        e.stopPropagation();
+        onPointerMove(e);
+      }}
     >
+      {/* Collector's Printed Back Cover (visible when flipping 3D case in Inspect Mode!) */}
+      {backCoverTex && (
+        <mesh position={[0, 0, -halfD - 0.004]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[w - 0.06, h - 0.06]} />
+          <meshPhysicalMaterial
+            map={backCoverTex}
+            color="#ffffff"
+            roughness={isMattePaper ? 0.56 : 0.22}
+            clearcoat={isMattePaper ? 0.12 : 0.8}
+          />
+        </mesh>
+      )}
       {/* Back Case Chassis */}
       <mesh position={[0, 0, -halfD + 0.032]} castShadow receiveShadow>
         <boxGeometry args={[w, h, 0.064]} />

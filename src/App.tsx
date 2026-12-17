@@ -3,8 +3,10 @@ import { AudioEngine } from './audio/AudioEngine.tsx';
 import { AchievementToast } from './components/AchievementToast.tsx';
 import { CaseContextMenu } from './components/CaseContextMenu.tsx';
 import { FolderModal } from './components/FolderModal.tsx';
+import { InspectHud } from './components/InspectHud.tsx';
 import { MiniWidgetHud } from './components/MiniWidgetHud.tsx';
 import { NowPlayingBar } from './components/NowPlayingBar.tsx';
+import { QueueDrawer } from './components/QueueDrawer.tsx';
 import { ThemePanel } from './components/ThemePanel.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { TvCastModal } from './components/TvCastModal.tsx';
@@ -30,6 +32,8 @@ export function App() {
   const tracks = usePlayerStore((s) => s.tracks);
   const colorMode = usePlayerStore((s) => s.colorMode);
   const backdropTheme = usePlayerStore((s) => s.backdropTheme);
+  const adaptiveLighting = usePlayerStore((s) => s.adaptiveLighting);
+  const adaptiveAccent = usePlayerStore((s) => s.adaptiveAccent);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
   const miniWidgetMode = usePlayerStore((s) => s.miniWidgetMode);
@@ -54,6 +58,8 @@ export function App() {
   const focusedIndex = usePlayerStore((s) => s.focusedIndex);
   const searchQuery = usePlayerStore((s) => s.searchQuery);
   const selectedFolder = usePlayerStore((s) => s.selectedFolder);
+  const selectedCrateId = usePlayerStore((s) => s.selectedCrateId);
+  const crates = usePlayerStore((s) => s.crates);
   const favoritesOnly = usePlayerStore((s) => s.favoritesOnly);
   const favoriteIds = usePlayerStore((s) => s.favoriteIds);
   const sortBy = usePlayerStore((s) => s.sortBy);
@@ -121,11 +127,15 @@ export function App() {
   useEffect(() => {
     let targetId = seatedTrackId ?? incomingTrackId;
     if (!targetId && cameraMode === 'lyrics') {
+      const crateTrackIds = selectedCrateId
+        ? crates.find((c) => c.id === selectedCrateId)?.trackIds ?? null
+        : null;
       const filtered = getFilteredTracks(tracks, searchQuery, selectedFolder, {
         favoritesOnly,
         favoriteIds,
         sortBy,
         playHistory,
+        crateTrackIds,
       });
       targetId = filtered[focusedIndex]?.id ?? null;
     }
@@ -152,6 +162,8 @@ export function App() {
     tracks,
     searchQuery,
     selectedFolder,
+    selectedCrateId,
+    crates,
     favoritesOnly,
     favoriteIds,
     sortBy,
@@ -159,8 +171,8 @@ export function App() {
   ]);
 
   const palette = useMemo(
-    () => getScenePalette(backdropTheme, colorMode),
-    [backdropTheme, colorMode]
+    () => getScenePalette(backdropTheme, colorMode, adaptiveLighting ? adaptiveAccent : null),
+    [backdropTheme, colorMode, adaptiveLighting, adaptiveAccent]
   );
 
   const themeVars = useMemo(
@@ -254,9 +266,19 @@ export function App() {
           void handleToggleMiniWidget(false);
           return;
         }
+        if (store.inspectTrackId) {
+          e.preventDefault();
+          store.setInspectTrackId(null);
+          return;
+        }
         if (store.contextMenu) {
           e.preventDefault();
           store.setContextMenu(null);
+          return;
+        }
+        if (store.queueOpen) {
+          e.preventDefault();
+          store.setQueueOpen(false);
           return;
         }
         if (store.themePanelOpen) {
@@ -369,6 +391,9 @@ export function App() {
       }
       if (e.key === 'End') {
         e.preventDefault();
+        const crateTrackIds = store.selectedCrateId
+          ? store.crates.find((c) => c.id === store.selectedCrateId)?.trackIds ?? null
+          : null;
         const filtered = getFilteredTracks(
           store.tracks,
           store.searchQuery,
@@ -378,6 +403,7 @@ export function App() {
             favoriteIds: store.favoriteIds,
             sortBy: store.sortBy,
             playHistory: store.playHistory,
+            crateTrackIds,
           }
         );
         store.setFocusedIndex(Math.max(0, filtered.length - 1));
@@ -418,6 +444,9 @@ export function App() {
           return;
         }
 
+        const crateTrackIds = store.selectedCrateId
+          ? store.crates.find((c) => c.id === store.selectedCrateId)?.trackIds ?? null
+          : null;
         const filtered = getFilteredTracks(
           store.tracks,
           store.searchQuery,
@@ -427,6 +456,7 @@ export function App() {
             favoriteIds: store.favoriteIds,
             sortBy: store.sortBy,
             playHistory: store.playHistory,
+            crateTrackIds,
           }
         );
         const focused = filtered[store.focusedIndex];
@@ -438,6 +468,33 @@ export function App() {
         store.nextTrack(false);
       } else if (e.key === 'p' || e.key === 'P') {
         store.prevTrack();
+      } else if (e.key === 'q' || e.key === 'Q') {
+        e.preventDefault();
+        store.toggleQueueOpen();
+      } else if (e.key === 'i' || e.key === 'I') {
+        e.preventDefault();
+        if (store.inspectTrackId) {
+          store.setInspectTrackId(null);
+        } else {
+          const crateTrackIds = store.selectedCrateId
+            ? store.crates.find((c) => c.id === store.selectedCrateId)?.trackIds ?? null
+            : null;
+          const filtered = getFilteredTracks(
+            store.tracks,
+            store.searchQuery,
+            store.selectedFolder,
+            {
+              favoritesOnly: store.favoritesOnly,
+              favoriteIds: store.favoriteIds,
+              sortBy: store.sortBy,
+              playHistory: store.playHistory,
+              crateTrackIds,
+            }
+          );
+          const candidateId =
+            filtered[store.focusedIndex]?.id ?? store.seatedTrackId ?? store.tracks[0]?.id ?? null;
+          if (candidateId) store.setInspectTrackId(candidateId);
+        }
       } else if (e.key === 'Tab') {
         e.preventDefault();
         store.toggleCameraMode();
@@ -531,6 +588,8 @@ export function App() {
             searchInputRef={searchInputRef}
           />
           <AchievementToast />
+          <InspectHud />
+          <QueueDrawer />
           <ThemePanel />
           <WrappedModal />
           <NowPlayingBar onSetCustomCover={handleSetCustomCover} />

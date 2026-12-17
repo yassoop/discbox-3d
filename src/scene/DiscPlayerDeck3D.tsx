@@ -36,10 +36,12 @@ export function DiscPlayerDeck3D() {
   const phase = usePlayerStore((s) => s.phase);
   const backdropTheme = usePlayerStore((s) => s.backdropTheme);
   const colorMode = usePlayerStore((s) => s.colorMode);
+  const adaptiveLighting = usePlayerStore((s) => s.adaptiveLighting);
+  const adaptiveAccent = usePlayerStore((s) => s.adaptiveAccent);
   const tvMode = usePlayerStore((s) => s.tvMode);
   const mobileMode = usePlayerStore((s) => s.mobileMode);
   const liteMode = tvMode || mobileMode;
-  const palette = getScenePalette(backdropTheme, colorMode);
+  const palette = getScenePalette(backdropTheme, colorMode, adaptiveLighting ? adaptiveAccent : null);
 
   const deckHeight = SPINDLE_WORLD.y - FLOOR_Y;
   const deckBaseY = FLOOR_Y;

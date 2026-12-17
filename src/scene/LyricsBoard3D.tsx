@@ -28,6 +28,8 @@ export function LyricsBoard3D() {
   const tracks = usePlayerStore((s) => s.tracks);
   const searchQuery = usePlayerStore((s) => s.searchQuery);
   const selectedFolder = usePlayerStore((s) => s.selectedFolder);
+  const selectedCrateId = usePlayerStore((s) => s.selectedCrateId);
+  const crates = usePlayerStore((s) => s.crates);
   const favoritesOnly = usePlayerStore((s) => s.favoritesOnly);
   const favoriteIds = usePlayerStore((s) => s.favoriteIds);
   const sortBy = usePlayerStore((s) => s.sortBy);
@@ -42,6 +44,8 @@ export function LyricsBoard3D() {
   const lyricsLoadingId = usePlayerStore((s) => s.lyricsLoadingId);
   const backdropTheme = usePlayerStore((s) => s.backdropTheme);
   const colorMode = usePlayerStore((s) => s.colorMode);
+  const adaptiveLighting = usePlayerStore((s) => s.adaptiveLighting);
+  const adaptiveAccent = usePlayerStore((s) => s.adaptiveAccent);
   const lyricsScale = usePlayerStore((s) => s.lyricsScale);
 
   const toggleLyricsMode = usePlayerStore((s) => s.toggleLyricsMode);
@@ -50,8 +54,8 @@ export function LyricsBoard3D() {
   const selectAndLoadTrack = usePlayerStore((s) => s.selectAndLoadTrack);
 
   const palette = useMemo(
-    () => getScenePalette(backdropTheme, colorMode),
-    [backdropTheme, colorMode]
+    () => getScenePalette(backdropTheme, colorMode, adaptiveLighting ? adaptiveAccent : null),
+    [backdropTheme, colorMode, adaptiveLighting, adaptiveAccent]
   );
 
   // Show lyrics for the playing/loading disc, or fall back to the currently focused shelf case
@@ -60,11 +64,15 @@ export function LyricsBoard3D() {
     if (activeId) {
       return tracks.find((t) => t.id === activeId) ?? null;
     }
+    const crateTrackIds = selectedCrateId
+      ? crates.find((c) => c.id === selectedCrateId)?.trackIds ?? null
+      : null;
     const filtered = getFilteredTracks(tracks, searchQuery, selectedFolder, {
       favoritesOnly,
       favoriteIds,
       sortBy,
       playHistory,
+      crateTrackIds,
     });
     return filtered[focusedIndex] ?? null;
   }, [
@@ -73,6 +81,8 @@ export function LyricsBoard3D() {
     incomingTrackId,
     searchQuery,
     selectedFolder,
+    selectedCrateId,
+    crates,
     favoritesOnly,
     favoriteIds,
     sortBy,

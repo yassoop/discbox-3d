@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpFromLine,
+  Box,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   Disc3,
   ImagePlus,
+  ListMusic,
   MicVocal,
+  Moon,
   Pause,
   Play,
   Repeat,
@@ -45,6 +48,8 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
   const tracks = usePlayerStore((s) => s.tracks);
   const searchQuery = usePlayerStore((s) => s.searchQuery);
   const selectedFolder = usePlayerStore((s) => s.selectedFolder);
+  const selectedCrateId = usePlayerStore((s) => s.selectedCrateId);
+  const crates = usePlayerStore((s) => s.crates);
   const favoritesOnly = usePlayerStore((s) => s.favoritesOnly);
   const favoriteIds = usePlayerStore((s) => s.favoriteIds);
   const sortBy = usePlayerStore((s) => s.sortBy);
@@ -66,6 +71,10 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
   const remoteZone = usePlayerStore((s) => s.remoteZone);
   const remoteDockIndex = usePlayerStore((s) => s.remoteDockIndex);
   const playerStyle = usePlayerStore((s) => s.playerStyle);
+  const upNextIds = usePlayerStore((s) => s.upNextIds);
+  const queueOpen = usePlayerStore((s) => s.queueOpen);
+  const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt);
+  const inspectTrackId = usePlayerStore((s) => s.inspectTrackId);
 
   const stepFocus = usePlayerStore((s) => s.stepFocus);
   const setFocusedIndex = usePlayerStore((s) => s.setFocusedIndex);
@@ -82,10 +91,28 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
   const requestSeek = usePlayerStore((s) => s.requestSeek);
   const setControlsHidden = usePlayerStore((s) => s.setControlsHidden);
   const toggleLyricsMode = usePlayerStore((s) => s.toggleLyricsMode);
+  const toggleQueueOpen = usePlayerStore((s) => s.toggleQueueOpen);
+  const setInspectTrackId = usePlayerStore((s) => s.setInspectTrackId);
+  const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
 
   const [idleHidden, setIdleHidden] = useState(false);
   const [scrubDraft, setScrubDraft] = useState<number | null>(null);
   const [hoverSeek, setHoverSeek] = useState<{ time: number; pct: number } | null>(null);
+  const [sleepRemainingMin, setSleepRemainingMin] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!sleepTimerEndsAt) {
+      setSleepRemainingMin(null);
+      return;
+    }
+    const update = () => {
+      const ms = sleepTimerEndsAt - Date.now();
+      setSleepRemainingMin(ms > 0 ? Math.max(1, Math.ceil(ms / 60000)) : null);
+    };
+    update();
+    const id = window.setInterval(update, 10_000);
+    return () => window.clearInterval(id);
+  }, [sleepTimerEndsAt]);
 
   const canSeek = Boolean(seatedTrackId) && duration > 0;
   const displayedTime = scrubDraft !== null ? scrubDraft : currentTime;
@@ -135,6 +162,14 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
   const activeRemoteAction =
     remoteZone === 'dock' ? REMOTE_DOCK_ACTIONS[remoteDockIndex] : null;
 
+  const activeCrateTrackIds = useMemo(
+    () =>
+      selectedCrateId
+        ? crates.find((c) => c.id === selectedCrateId)?.trackIds ?? null
+        : null,
+    [selectedCrateId, crates]
+  );
+
   const filtered = useMemo(
     () =>
       getFilteredTracks(tracks, searchQuery, selectedFolder, {
@@ -142,8 +177,18 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
         favoriteIds,
         sortBy,
         playHistory,
+        crateTrackIds: activeCrateTrackIds,
       }),
-    [tracks, searchQuery, selectedFolder, favoritesOnly, favoriteIds, sortBy, playHistory]
+    [
+      tracks,
+      searchQuery,
+      selectedFolder,
+      favoritesOnly,
+      favoriteIds,
+      sortBy,
+      playHistory,
+      activeCrateTrackIds,
+    ]
   );
 
   const focusedTrack = filtered[focusedIndex] ?? null;
@@ -186,7 +231,7 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
 
       <div className={`nxe-bottom-stack ${isDockHidden ? 'dock-hidden' : ''}`}>
         {/* Focused Shelf Case Callout Banner + Fast-Jump Shelf Slider */}
-        {cameraMode === 'shelf' && focusedTrack && phase === 'IDLE_SHELF' && (
+        {cameraMode === 'shelf' && !inspectTrackId && focusedTrack && phase === 'IDLE_SHELF' && (
           <div className="nxe-focus-callout">
             <div className="nxe-focus-top-row">
               <button
@@ -217,8 +262,17 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
                 <span className="nxe-focus-title">{focusedTrack.title}</span>
                 <span className="nxe-focus-meta">
                   {focusedTrack.artist} &middot; #{focusedIndex + 1} / {filtered.length} &middot;{' '}
-                  <strong>Click or Enter to play</strong> &middot; Right-click for cover
+                  <strong>Click or Enter to play</strong> &middot; Press I to inspect 360°
                 </span>
+              </button>
+
+              <button
+                type="button"
+                className="nxe-nav-arrow"
+                onClick={() => setInspectTrackId(focusedTrack.id)}
+                title="Flip & Inspect 3D Case 360° (I)"
+              >
+                <Box size={14} />
               </button>
 
               <button
@@ -445,8 +499,30 @@ export function NowPlayingBar({ onSetCustomCover }: NowPlayingBarProps) {
             </div>
           </div>
 
-          {/* Right: Lyrics + Volume + Hide Control Bar */}
+          {/* Right: Queue + Sleep Badge + Lyrics + Volume + Hide Control Bar */}
           <div className="dock-volume">
+            {sleepRemainingMin !== null && (
+              <button
+                type="button"
+                className="dock-sleep-pill"
+                onClick={() => setSleepTimer(null)}
+                title="Sleep Timer active — click to cancel"
+              >
+                <Moon size={11} />
+                <span>{sleepRemainingMin}m</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={`dock-ctrl dock-queue-btn ${queueOpen ? 'active' : ''}`}
+              onClick={toggleQueueOpen}
+              title="Up Next Queue Drawer (Q)"
+            >
+              <ListMusic size={15} />
+              {upNextIds.length > 0 && (
+                <span className="dock-queue-badge">{upNextIds.length}</span>
+              )}
+            </button>
             <button
               type="button"
               className={`dock-ctrl ${cameraMode === 'lyrics' ? 'active' : ''} ${

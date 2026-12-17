@@ -1,15 +1,22 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Award,
+  CloudRain,
   Disc3,
   EyeOff,
   Moon,
+  Package,
+  Palette,
+  Plus,
   Radio,
   SlidersHorizontal,
   Sun,
+  Timer,
+  Trash2,
   Tv,
   X,
 } from 'lucide-react';
+import { EQ_LABELS, EQ_PRESETS, type EqPresetId } from '../audio/eqPresets.ts';
 import { usePlayerStore } from '../store/playerStore.ts';
 import {
   BACKDROP_OPTIONS,
@@ -30,6 +37,14 @@ export function ThemePanel() {
   const lyricsScale = usePlayerStore((s) => s.lyricsScale);
   const companionMode = usePlayerStore((s) => s.companionMode);
   const tvMode = usePlayerStore((s) => s.tvMode);
+  const adaptiveLighting = usePlayerStore((s) => s.adaptiveLighting);
+  const rainVolume = usePlayerStore((s) => s.rainVolume);
+  const vinylCrackleVolume = usePlayerStore((s) => s.vinylCrackleVolume);
+  const eqPreset = usePlayerStore((s) => s.eqPreset);
+  const eqBands = usePlayerStore((s) => s.eqBands);
+  const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt);
+  const crates = usePlayerStore((s) => s.crates);
+  const selectedCrateId = usePlayerStore((s) => s.selectedCrateId);
 
   const setThemePanelOpen = usePlayerStore((s) => s.setThemePanelOpen);
   const setCaseStyle = usePlayerStore((s) => s.setCaseStyle);
@@ -43,6 +58,32 @@ export function ThemePanel() {
   const setWrappedOpen = usePlayerStore((s) => s.setWrappedOpen);
   const setTvModalOpen = usePlayerStore((s) => s.setTvModalOpen);
   const setCompanionMode = usePlayerStore((s) => s.setCompanionMode);
+  const toggleAdaptiveLighting = usePlayerStore((s) => s.toggleAdaptiveLighting);
+  const setRainVolume = usePlayerStore((s) => s.setRainVolume);
+  const setVinylCrackleVolume = usePlayerStore((s) => s.setVinylCrackleVolume);
+  const setEqPreset = usePlayerStore((s) => s.setEqPreset);
+  const setEqBand = usePlayerStore((s) => s.setEqBand);
+  const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
+  const createCrate = usePlayerStore((s) => s.createCrate);
+  const deleteCrate = usePlayerStore((s) => s.deleteCrate);
+  const setSelectedCrateId = usePlayerStore((s) => s.setSelectedCrateId);
+
+  const [newCrateName, setNewCrateName] = useState('');
+  const [sleepMinLeft, setSleepMinLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!sleepTimerEndsAt) {
+      setSleepMinLeft(null);
+      return;
+    }
+    const tick = () => {
+      const rem = sleepTimerEndsAt - Date.now();
+      setSleepMinLeft(rem > 0 ? Math.max(1, Math.ceil(rem / 60000)) : null);
+    };
+    tick();
+    const id = window.setInterval(tick, 10_000);
+    return () => window.clearInterval(id);
+  }, [sleepTimerEndsAt]);
 
   useEffect(() => {
     if (!open) return;
@@ -77,9 +118,9 @@ export function ThemePanel() {
         </button>
       </div>
 
-      {/* Mode Switch: Light / Dark */}
+      {/* Mode Switch: Light / Dark + Album-Art Adaptive Lighting */}
       <div className="nxe-theme-section">
-        <span className="nxe-theme-label">Appearance Mode</span>
+        <span className="nxe-theme-label">Appearance &amp; Lighting</span>
         <div className="nxe-mode-toggle">
           <button
             type="button"
@@ -98,6 +139,200 @@ export function ThemePanel() {
             <span>Dark Mode</span>
           </button>
         </div>
+        <button
+          type="button"
+          className={`nxe-autohide-row ${adaptiveLighting ? 'active' : ''}`}
+          style={{ marginTop: 6 }}
+          onClick={toggleAdaptiveLighting}
+        >
+          <span className="nxe-autohide-left">
+            <Palette size={15} />
+            <span>
+              <strong>Album-Art Adaptive Lighting</strong>
+              <small>Tint 3D studio lights, spectrum &amp; HUD to match playing cover</small>
+            </span>
+          </span>
+          <span className={`nxe-switch-pill ${adaptiveLighting ? 'on' : ''}`}>
+            {adaptiveLighting ? 'ON' : 'OFF'}
+          </span>
+        </button>
+      </div>
+
+      {/* Cozy Ambient Soundscapes (Pure Web Audio Rain + Vinyl Crackle) */}
+      <div className="nxe-theme-section">
+        <span className="nxe-theme-label">Cozy Ambient Soundscapes</span>
+        <div className="ambient-stack">
+          <div className="ambient-row">
+            <span className="ambient-label">
+              <CloudRain size={13} />
+              <span>Rain on Window</span>
+            </span>
+            <input
+              type="range"
+              className="nxe-slider"
+              min={0}
+              max={1}
+              step={0.02}
+              value={rainVolume}
+              style={{ flex: 1, ['--slider-pct' as string]: `${rainVolume * 100}%` }}
+              onChange={(e) => setRainVolume(Number(e.target.value))}
+            />
+            <span className="ambient-pct">{Math.round(rainVolume * 100)}%</span>
+          </div>
+          <div className="ambient-row">
+            <span className="ambient-label">
+              <Disc3 size={13} />
+              <span>Vinyl Crackle</span>
+            </span>
+            <input
+              type="range"
+              className="nxe-slider"
+              min={0}
+              max={1}
+              step={0.02}
+              value={vinylCrackleVolume}
+              style={{ flex: 1, ['--slider-pct' as string]: `${vinylCrackleVolume * 100}%` }}
+              onChange={(e) => setVinylCrackleVolume(Number(e.target.value))}
+            />
+            <span className="ambient-pct">{Math.round(vinylCrackleVolume * 100)}%</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 5-Band Real Web Audio Equalizer */}
+      <div className="nxe-theme-section">
+        <span className="nxe-theme-label">
+          5-Band Audio Equalizer {eqPreset === 'custom' ? '(Custom)' : ''}
+        </span>
+        <div className="eq-presets-row">
+          {(
+            Object.entries(EQ_PRESETS) as Array<
+              [Exclude<EqPresetId, 'custom'>, { label: string }]
+            >
+          ).map(([id, preset]) => (
+            <button
+              key={id}
+              type="button"
+              className={`nxe-preset-chip ${eqPreset === id ? 'active' : ''}`}
+              onClick={() => setEqPreset(id)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <div className="eq-bands-grid">
+          {EQ_LABELS.map((label, idx) => {
+            const db = eqBands[idx] ?? 0;
+            return (
+              <div key={label} className="eq-band-row">
+                <span className="eq-band-freq">{label}</span>
+                <input
+                  type="range"
+                  className="nxe-slider"
+                  min={-12}
+                  max={12}
+                  step={0.5}
+                  value={db}
+                  style={{
+                    flex: 1,
+                    ['--slider-pct' as string]: `${((db + 12) / 24) * 100}%`,
+                  }}
+                  onChange={(e) => setEqBand(idx, Number(e.target.value))}
+                />
+                <span className="eq-band-db">
+                  {db > 0 ? `+${db}` : db} dB
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Sleep Timer */}
+      <div className="nxe-theme-section">
+        <span className="nxe-theme-label">
+          <Timer size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+          Sleep Timer {sleepMinLeft !== null ? `(${sleepMinLeft}m left · gentle fade-out)` : ''}
+        </span>
+        <div className="sleep-timer-row">
+          {[
+            { label: 'OFF', min: null },
+            { label: '15m', min: 15 },
+            { label: '30m', min: 30 },
+            { label: '60m', min: 60 },
+          ].map((opt) => {
+            const isActive =
+              opt.min === null
+                ? sleepTimerEndsAt === null
+                : sleepMinLeft !== null &&
+                  ((opt.min === 15 && sleepMinLeft <= 15) ||
+                    (opt.min === 30 && sleepMinLeft > 15 && sleepMinLeft <= 30) ||
+                    (opt.min === 60 && sleepMinLeft > 30));
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                className={`nxe-preset-chip ${isActive ? 'active' : ''}`}
+                onClick={() => setSleepTimer(opt.min)}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Custom 3D Record Crates (Playlists) */}
+      <div className="nxe-theme-section">
+        <span className="nxe-theme-label">Custom 3D Record Crates (Playlists)</span>
+        <form
+          className="crate-create-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const id = createCrate(newCrateName);
+            if (id) setNewCrateName('');
+          }}
+        >
+          <input
+            type="text"
+            className="crate-input"
+            value={newCrateName}
+            onChange={(e) => setNewCrateName(e.target.value)}
+            placeholder="New crate name (e.g. Late Night)"
+          />
+          <button type="submit" className="nxe-btn nxe-btn-green">
+            <Plus size={13} />
+            <span>Create</span>
+          </button>
+        </form>
+        {crates.length > 0 && (
+          <div className="crate-list">
+            {crates.map((crate) => (
+              <div key={crate.id} className="crate-row">
+                <button
+                  type="button"
+                  className={`crate-select-btn ${selectedCrateId === crate.id ? 'active' : ''}`}
+                  onClick={() =>
+                    setSelectedCrateId(selectedCrateId === crate.id ? null : crate.id)
+                  }
+                >
+                  <Package size={13} />
+                  <span>{crate.name}</span>
+                  <small>{crate.trackIds.length} discs</small>
+                </button>
+                <button
+                  type="button"
+                  className="queue-mini-btn danger"
+                  onClick={() => deleteCrate(crate.id)}
+                  title={`Delete crate "${crate.name}"`}
+                  aria-label={`Delete crate ${crate.name}`}
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Player Hardware Deck Style (Xbox 360 Deck vs Classic Movie Needle Turntable) */}

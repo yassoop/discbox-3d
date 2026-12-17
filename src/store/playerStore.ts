@@ -8,7 +8,14 @@ import type {
   TrackLyrics,
 } from '../../shared/types.ts';
 import { DEMO_TRACKS } from '../audio/demoTracks.ts';
+import {
+  EQ_PRESETS,
+  type EqBands,
+  type EqPresetId,
+  type RecordCrate,
+} from '../audio/eqPresets.ts';
 import { nxeSfx } from '../audio/nxeSfx.ts';
+import type { AdaptiveAccentColors } from '../theme/albumColorExtractor.ts';
 import {
   getNextAnimationPhase,
   PHASE_DURATIONS,
@@ -91,6 +98,12 @@ const LS_BACKDROP = 'x360:backdrop';
 const LS_ROOM_SCENE = 'x360:roomScene';
 const LS_AUTO_HIDE = 'x360:autoHideControls';
 const LS_LYRICS_SCALE = 'x360:lyricsScale';
+const LS_ADAPTIVE_LIGHTING = 'x360:adaptiveLighting';
+const LS_RAIN_VOL = 'x360:rainVolume';
+const LS_CRACKLE_VOL = 'x360:vinylCrackleVolume';
+const LS_EQ_PRESET = 'x360:eqPreset';
+const LS_EQ_BANDS = 'x360:eqBands';
+const LS_CRATES = 'x360:crates';
 
 function readStorageJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined' || !window.localStorage) return fallback;
@@ -121,9 +134,14 @@ interface PlayerState {
   loadingLibrary: boolean;
   coverProgress: CoverProgress;
 
-  // Browsing / filtering / sorting / favorites
+  // Browsing / filtering / sorting / favorites / crates / queue / inspect
   searchQuery: string;
   selectedFolder: string | null;
+  selectedCrateId: string | null;
+  crates: RecordCrate[];
+  upNextIds: string[];
+  queueOpen: boolean;
+  inspectTrackId: string | null;
   favoritesOnly: boolean;
   sortBy: SortMode;
   favoriteIds: string[];
@@ -151,6 +169,13 @@ interface PlayerState {
   miniWidgetMode: boolean;
   isFullscreen: boolean;
   lyricsScale: number;
+  adaptiveLighting: boolean;
+  adaptiveAccent: AdaptiveAccentColors | null;
+  rainVolume: number;
+  vinylCrackleVolume: number;
+  eqPreset: EqPresetId;
+  eqBands: EqBands;
+  sleepTimerEndsAt: number | null;
   controlsHidden: boolean;
   autoHideControls: boolean;
   sfxEnabled: boolean;
@@ -214,6 +239,25 @@ interface PlayerState {
   setMiniWidgetMode: (on: boolean) => void;
   setIsFullscreen: (on: boolean) => void;
   setLyricsScale: (scale: number) => void;
+  toggleAdaptiveLighting: () => void;
+  setAdaptiveAccent: (accent: AdaptiveAccentColors | null) => void;
+  setRainVolume: (vol: number) => void;
+  setVinylCrackleVolume: (vol: number) => void;
+  setEqPreset: (preset: Exclude<EqPresetId, 'custom'>) => void;
+  setEqBand: (index: number, db: number) => void;
+  setSleepTimer: (minutes: number | null) => void;
+  setSelectedCrateId: (crateId: string | null) => void;
+  createCrate: (name: string, initialTrackId?: string) => string | null;
+  deleteCrate: (crateId: string) => void;
+  toggleTrackInCrate: (crateId: string, trackId: string) => void;
+  setQueueOpen: (open: boolean) => void;
+  toggleQueueOpen: () => void;
+  playNext: (trackId: string) => void;
+  addToUpNext: (trackId: string) => void;
+  removeFromUpNext: (index: number) => void;
+  moveUpNext: (fromIndex: number, toIndex: number) => void;
+  clearUpNext: () => void;
+  setInspectTrackId: (trackId: string | null) => void;
   loadDemoDiscs: () => void;
   setColorMode: (mode: ColorMode) => void;
   toggleColorMode: () => void;
@@ -256,16 +300,19 @@ export function getFilteredTracks(
   options?: {
     favoritesOnly?: boolean;
     favoriteIds?: string[];
+    crateTrackIds?: string[] | null;
     sortBy?: SortMode;
     playHistory?: Record<string, number>;
   }
 ): Track[] {
   const q = searchQuery.trim().toLowerCase();
   const favSet = options?.favoritesOnly ? new Set(options.favoriteIds ?? []) : null;
+  const crateSet = options?.crateTrackIds ? new Set(options.crateTrackIds) : null;
 
   const filtered = tracks.filter((t) => {
     if (selectedFolder && t.folderName !== selectedFolder) return false;
     if (favSet && !favSet.has(t.id)) return false;
+    if (crateSet && !crateSet.has(t.id)) return false;
     if (!q) return true;
     return (
       t.title.toLowerCase().includes(q) ||
@@ -294,9 +341,13 @@ export function getFilteredTracks(
 }
 
 function getVisibleFromState(state: PlayerState): Track[] {
+  const activeCrate = state.selectedCrateId
+    ? state.crates.find((c) => c.id === state.selectedCrateId) ?? null
+    : null;
   return getFilteredTracks(state.tracks, state.searchQuery, state.selectedFolder, {
     favoritesOnly: state.favoritesOnly,
     favoriteIds: state.favoriteIds,
+    crateTrackIds: activeCrate ? activeCrate.trackIds : null,
     sortBy: state.sortBy,
     playHistory: state.playHistory,
   });
@@ -310,6 +361,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   searchQuery: '',
   selectedFolder: null,
+  selectedCrateId: null,
+  crates: readStorageJson<RecordCrate[]>(LS_CRATES, []),
+  upNextIds: [],
+  queueOpen: false,
+  inspectTrackId: null,
   favoritesOnly: false,
   sortBy: readStorageJson<SortMode>(LS_SORT, 'title'),
   favoriteIds: readStorageJson<string[]>(LS_FAVORITES, []),
@@ -337,6 +393,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   miniWidgetMode: false,
   isFullscreen: false,
   lyricsScale: Math.max(0.75, Math.min(1.45, readStorageJson<number>(LS_LYRICS_SCALE, 1))),
+  adaptiveLighting: readStorageJson<boolean>(LS_ADAPTIVE_LIGHTING, true),
+  adaptiveAccent: null,
+  rainVolume: Math.max(0, Math.min(1, readStorageJson<number>(LS_RAIN_VOL, 0))),
+  vinylCrackleVolume: Math.max(0, Math.min(1, readStorageJson<number>(LS_CRACKLE_VOL, 0))),
+  eqPreset: readStorageJson<EqPresetId>(LS_EQ_PRESET, 'flat'),
+  eqBands: readStorageJson<EqBands>(LS_EQ_BANDS, [0, 0, 0, 0, 0]),
+  sleepTimerEndsAt: null,
   controlsHidden: false,
   autoHideControls: readStorageJson<boolean>(LS_AUTO_HIDE, false),
   sfxEnabled: initialSfx,
@@ -424,12 +487,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setSelectedFolder: (folder) =>
     set({
       selectedFolder: folder,
+      selectedCrateId: null,
       focusedIndex: 0,
     }),
 
   toggleFavoritesOnly: () =>
     set((state) => ({
       favoritesOnly: !state.favoritesOnly,
+      selectedCrateId: null,
       focusedIndex: 0,
     })),
 
@@ -626,6 +691,125 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     writeStorageJson(LS_LYRICS_SCALE, clamped);
     set({ lyricsScale: clamped });
   },
+  toggleAdaptiveLighting: () =>
+    set((state) => {
+      const next = !state.adaptiveLighting;
+      writeStorageJson(LS_ADAPTIVE_LIGHTING, next);
+      return { adaptiveLighting: next, adaptiveAccent: next ? state.adaptiveAccent : null };
+    }),
+  setAdaptiveAccent: (adaptiveAccent) => set({ adaptiveAccent }),
+  setRainVolume: (vol) => {
+    const clamped = Math.max(0, Math.min(1, vol));
+    writeStorageJson(LS_RAIN_VOL, clamped);
+    set({ rainVolume: clamped });
+  },
+  setVinylCrackleVolume: (vol) => {
+    const clamped = Math.max(0, Math.min(1, vol));
+    writeStorageJson(LS_CRACKLE_VOL, clamped);
+    set({ vinylCrackleVolume: clamped });
+  },
+  setEqPreset: (preset) => {
+    const bands: EqBands = [...EQ_PRESETS[preset].bands];
+    writeStorageJson(LS_EQ_PRESET, preset);
+    writeStorageJson(LS_EQ_BANDS, bands);
+    set({ eqPreset: preset, eqBands: bands });
+  },
+  setEqBand: (index, db) =>
+    set((state) => {
+      if (index < 0 || index > 4) return state;
+      const next: EqBands = [...state.eqBands];
+      next[index] = Math.max(-12, Math.min(12, Math.round(db * 2) / 2));
+      writeStorageJson(LS_EQ_PRESET, 'custom');
+      writeStorageJson(LS_EQ_BANDS, next);
+      return { eqPreset: 'custom', eqBands: next };
+    }),
+  setSleepTimer: (minutes) =>
+    set({
+      sleepTimerEndsAt: minutes && minutes > 0 ? Date.now() + minutes * 60_000 : null,
+    }),
+  setSelectedCrateId: (selectedCrateId) =>
+    set({
+      selectedCrateId,
+      selectedFolder: null,
+      favoritesOnly: false,
+      focusedIndex: 0,
+    }),
+  createCrate: (name, initialTrackId) => {
+    const trimmed = name.trim();
+    if (!trimmed) return null;
+    const id = `crate:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const newCrate: RecordCrate = {
+      id,
+      name: trimmed.slice(0, 26),
+      trackIds: initialTrackId ? [initialTrackId] : [],
+    };
+    set((state) => {
+      const next = [...state.crates, newCrate];
+      writeStorageJson(LS_CRATES, next);
+      return { crates: next };
+    });
+    return id;
+  },
+  deleteCrate: (crateId) =>
+    set((state) => {
+      const next = state.crates.filter((c) => c.id !== crateId);
+      writeStorageJson(LS_CRATES, next);
+      return {
+        crates: next,
+        selectedCrateId: state.selectedCrateId === crateId ? null : state.selectedCrateId,
+        focusedIndex: 0,
+      };
+    }),
+  toggleTrackInCrate: (crateId, trackId) =>
+    set((state) => {
+      const next = state.crates.map((c) => {
+        if (c.id !== crateId) return c;
+        const exists = c.trackIds.includes(trackId);
+        return {
+          ...c,
+          trackIds: exists ? c.trackIds.filter((id) => id !== trackId) : [...c.trackIds, trackId],
+        };
+      });
+      writeStorageJson(LS_CRATES, next);
+      return { crates: next };
+    }),
+  setQueueOpen: (queueOpen) => set({ queueOpen, themePanelOpen: false }),
+  toggleQueueOpen: () =>
+    set((state) => ({ queueOpen: !state.queueOpen, themePanelOpen: false })),
+  playNext: (trackId) =>
+    set((state) => ({
+      upNextIds: [trackId, ...state.upNextIds.filter((id) => id !== trackId)],
+    })),
+  addToUpNext: (trackId) =>
+    set((state) => ({
+      upNextIds: [...state.upNextIds, trackId],
+    })),
+  removeFromUpNext: (index) =>
+    set((state) => ({
+      upNextIds: state.upNextIds.filter((_, i) => i !== index),
+    })),
+  moveUpNext: (fromIndex, toIndex) =>
+    set((state) => {
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= state.upNextIds.length ||
+        toIndex >= state.upNextIds.length
+      ) {
+        return state;
+      }
+      const next = [...state.upNextIds];
+      const [item] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, item);
+      return { upNextIds: next };
+    }),
+  clearUpNext: () => set({ upNextIds: [] }),
+  setInspectTrackId: (inspectTrackId) =>
+    set({
+      inspectTrackId,
+      contextMenu: null,
+      themePanelOpen: false,
+    }),
   loadDemoDiscs: () =>
     set((state) => {
       const existingIds = new Set(state.tracks.map((t) => t.id));
@@ -773,6 +957,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         replayNonce: s.replayNonce + 1,
       }));
       return;
+    }
+
+    // Prioritize explicit "Up Next" queue before regular shelf order!
+    if (state.upNextIds.length > 0) {
+      const [nextQueuedId, ...rest] = state.upNextIds;
+      set({ upNextIds: rest });
+      if (nextQueuedId && state.tracks.some((t) => t.id === nextQueuedId)) {
+        state.selectAndLoadTrack(nextQueuedId, { syncCarousel: true });
+        return;
+      }
     }
 
     const queue = state.queueIds.length > 0 ? state.queueIds : state.tracks.map((t) => t.id);

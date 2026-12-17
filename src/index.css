@@ -2555,3 +2555,505 @@ body,
   gap: 10px;
   padding: 6px 12px;
 }
+
+
+/* =========================================================================
+   360° Flip & Inspect 3D Case HUD, Up-Next Queue Drawer, EQ, Ambient,
+   Sleep Timer & Custom 3D Record Crates
+   ========================================================================= */
+
+.inspect-hud-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 112px;
+  transform: translateX(-50%);
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(252, 254, 255, 0.94), rgba(228, 238, 246, 0.94));
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 16px 38px rgba(10, 24, 38, 0.28);
+  backdrop-filter: blur(14px);
+  max-width: calc(100vw - 32px);
+}
+
+.app-shell[data-mode='dark'] .inspect-hud-bar {
+  background: linear-gradient(180deg, rgba(24, 34, 46, 0.94), rgba(12, 18, 26, 0.95));
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62);
+}
+
+.inspect-hud-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 260px;
+}
+
+.inspect-hud-info strong {
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inspect-hud-info span {
+  font-size: 11px;
+  color: var(--x360-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inspect-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+/* Up Next Queue Slide-Out Drawer */
+.queue-drawer {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 42;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(250, 253, 255, 0.94), rgba(228, 238, 247, 0.94));
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 18px 42px rgba(15, 28, 42, 0.24);
+  backdrop-filter: blur(16px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(98, 200, 16, 0.55) transparent;
+}
+
+.app-shell[data-mode='dark'] .queue-drawer {
+  background: linear-gradient(180deg, rgba(22, 31, 41, 0.95), rgba(11, 16, 23, 0.95));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+}
+
+.queue-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.queue-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.queue-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--x360-green-dark);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.app-shell[data-mode='dark'] .queue-clear-btn {
+  color: var(--x360-green-bright);
+}
+
+.queue-clear-btn:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(26, 39, 51, 0.08);
+}
+
+.app-shell[data-mode='dark'] .queue-item {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.queue-item-active {
+  border-color: var(--x360-green);
+  background: rgba(98, 200, 16, 0.12);
+}
+
+.queue-item.subtle {
+  opacity: 0.85;
+}
+
+.queue-item.subtle:hover {
+  opacity: 1;
+}
+
+.queue-play-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.queue-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--x360-green-bright), var(--x360-green-dark));
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.queue-thumb.spinning {
+  border-radius: 50%;
+  animation: spin 4.5s linear infinite;
+}
+
+.queue-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.queue-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.queue-meta strong {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-meta span {
+  font-size: 10.5px;
+  color: var(--x360-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-live-tag {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--x360-green-bright), var(--x360-green));
+  color: #091804;
+  flex-shrink: 0;
+}
+
+.queue-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.queue-mini-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(26, 39, 51, 0.12);
+  background: rgba(255, 255, 255, 0.72);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.app-shell[data-mode='dark'] .queue-mini-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.queue-mini-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.queue-mini-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #ef4444;
+}
+
+.queue-empty {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--x360-muted);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+/* Dock Queue Badge + Sleep Pill */
+.dock-queue-btn {
+  position: relative;
+}
+
+.dock-queue-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--x360-green-bright), var(--x360-green));
+  color: #081803;
+  font-size: 9px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.dock-sleep-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  background: rgba(168, 85, 247, 0.16);
+  color: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* TopBar Custom Record Crate Pill */
+.nxe-pill-crate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Settings: Ambient Soundscapes, 5-Band EQ, Sleep Timer & Crates */
+.ambient-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ambient-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ambient-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 112px;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ambient-pct {
+  width: 34px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--x360-muted);
+}
+
+.eq-presets-row,
+.sleep-timer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eq-bands-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(26, 39, 51, 0.05);
+}
+
+.app-shell[data-mode='dark'] .eq-bands-grid {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.eq-band-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eq-band-freq {
+  width: 44px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--x360-muted);
+}
+
+.eq-band-db {
+  width: 46px;
+  text-align: right;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.crate-create-row {
+  display: flex;
+  gap: 6px;
+}
+
+.crate-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(26, 39, 51, 0.16);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--x360-ink);
+  font-size: 12px;
+}
+
+.app-shell[data-mode='dark'] .crate-input {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #eef5fc;
+}
+
+.crate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.crate-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crate-select-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(26, 39, 51, 0.12);
+  background: rgba(255, 255, 255, 0.64);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-shell[data-mode='dark'] .crate-select-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.crate-select-btn.active {
+  border-color: var(--x360-green);
+  background: rgba(98, 200, 16, 0.16);
+}
+
+.crate-select-btn small {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--x360-muted);
+}
+
+/* Context Menu Crate Divider & Form */
+.nxe-context-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: rgba(26, 39, 51, 0.12);
+}
+
+.app-shell[data-mode='dark'] .nxe-context-divider {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.nxe-context-section-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--x360-muted);
+  padding: 3px 10px 2px;
+}
+
+.nxe-context-crate-form {
+  display: flex;
+  gap: 5px;
+  padding: 4px 8px;
+}
+
+.nxe-context-crate-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(26, 39, 51, 0.2);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--x360-ink);
+  font-size: 11.5px;
+}
+
+.app-shell[data-mode='dark'] .nxe-context-crate-form input {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #eef5fc;
+}

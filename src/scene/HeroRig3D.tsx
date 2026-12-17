@@ -49,6 +49,7 @@ export function HeroRig3D() {
 
   const spinVelocityRef = useRef(0);
   const spinAngleRef = useRef(0);
+  const discScrubRef = useRef<{ startX: number; startTime: number } | null>(null);
 
   useEffect(() => {
     if (phase === 'OPENING_CASE') {
@@ -198,9 +199,44 @@ export function HeroRig3D() {
         </group>
       )}
 
-      {/* Seated Disc Spinning Squarely on the Disc Player Spindle */}
+      {/* Seated Disc Spinning Squarely on the Disc Player Spindle — Drag left/right on the 3D disc to scrub! */}
       {seatedTrack && (
-        <group ref={seatedDiscRef} position={SPINDLE_WORLD} quaternion={FLAT_QUAT}>
+        <group
+          ref={seatedDiscRef}
+          position={SPINDLE_WORLD}
+          quaternion={FLAT_QUAT}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = 'grab';
+          }}
+          onPointerOut={() => {
+            if (!discScrubRef.current) document.body.style.cursor = 'auto';
+          }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            const st = usePlayerStore.getState();
+            if (st.duration <= 0) return;
+            discScrubRef.current = { startX: e.clientX, startTime: st.currentTime };
+            document.body.style.cursor = 'grabbing';
+            const onMove = (ev: PointerEvent) => {
+              const drag = discScrubRef.current;
+              if (!drag) return;
+              const dx = ev.clientX - drag.startX;
+              const cur = usePlayerStore.getState();
+              const nextTime = Math.max(0, Math.min(cur.duration, drag.startTime + dx * 0.25));
+              spinAngleRef.current += dx * 0.002;
+              cur.requestSeek(nextTime);
+            };
+            const onUp = () => {
+              discScrubRef.current = null;
+              document.body.style.cursor = 'auto';
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          }}
+        >
           <OpticalDisc3D track={seatedTrack} radius={0.68} />
         </group>
       )}

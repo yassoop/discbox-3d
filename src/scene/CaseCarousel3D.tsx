@@ -67,6 +67,7 @@ function CarouselSlot({
 }: CarouselSlotProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
+  const hoverTiltRef = useRef({ x: 0, y: 0 });
 
   // Spawn directly at the true shelf slot pose so entering edge cases NEVER flash through center!
   const initialPose = useMemo(
@@ -86,7 +87,8 @@ function CarouselSlot({
     if (!group) return;
 
     const dt = Math.min(delta, 0.05);
-    const playerFocused = usePlayerStore.getState().cameraMode === 'player';
+    const { cameraMode, inspectTrackId } = usePlayerStore.getState();
+    const playerFocused = cameraMode === 'player';
     const { x, y, z, rotY, scale } = computeSlotPose(
       index - scrollRef.current,
       hovered,
@@ -95,10 +97,15 @@ function CarouselSlot({
     );
 
     const k = 1 - Math.exp(-dt * (playerFocused ? 6.5 : 12));
+    const targetZ = inspectTrackId ? z - 3.2 : z;
+    const tiltX = hovered && isFocused && !playerFocused ? hoverTiltRef.current.x : 0;
+    const tiltY = hovered && isFocused && !playerFocused ? hoverTiltRef.current.y : 0;
+
     group.position.x = THREE.MathUtils.lerp(group.position.x, x, k);
     group.position.y = THREE.MathUtils.lerp(group.position.y, y, k);
-    group.position.z = THREE.MathUtils.lerp(group.position.z, z, k);
-    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, rotY, k);
+    group.position.z = THREE.MathUtils.lerp(group.position.z, targetZ, k);
+    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, tiltX, k);
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, rotY + tiltY, k);
     const s = THREE.MathUtils.lerp(group.scale.x, scale, k);
     group.scale.setScalar(s);
   });
@@ -123,7 +130,15 @@ function CarouselSlot({
         }}
         onPointerOut={() => {
           setHovered(false);
+          hoverTiltRef.current.x = 0;
+          hoverTiltRef.current.y = 0;
           document.body.style.cursor = 'auto';
+        }}
+        onPointerMove={(e) => {
+          if (!isFocused || !groupRef.current) return;
+          const local = groupRef.current.worldToLocal(e.point.clone());
+          hoverTiltRef.current.y = THREE.MathUtils.clamp(local.x * 0.24, -0.22, 0.22);
+          hoverTiltRef.current.x = THREE.MathUtils.clamp(-local.y * 0.14, -0.15, 0.15);
         }}
       />
     </group>
@@ -134,6 +149,8 @@ export function CaseCarousel3D() {
   const tracks = usePlayerStore((s) => s.tracks);
   const searchQuery = usePlayerStore((s) => s.searchQuery);
   const selectedFolder = usePlayerStore((s) => s.selectedFolder);
+  const selectedCrateId = usePlayerStore((s) => s.selectedCrateId);
+  const crates = usePlayerStore((s) => s.crates);
   const favoritesOnly = usePlayerStore((s) => s.favoritesOnly);
   const favoriteIds = usePlayerStore((s) => s.favoriteIds);
   const sortBy = usePlayerStore((s) => s.sortBy);
@@ -148,16 +165,28 @@ export function CaseCarousel3D() {
   const selectAndLoadTrack = usePlayerStore((s) => s.selectAndLoadTrack);
   const setContextMenu = usePlayerStore((s) => s.setContextMenu);
 
-  const filtered = useMemo(
-    () =>
-      getFilteredTracks(tracks, searchQuery, selectedFolder, {
-        favoritesOnly,
-        favoriteIds,
-        sortBy,
-        playHistory,
-      }),
-    [tracks, searchQuery, selectedFolder, favoritesOnly, favoriteIds, sortBy, playHistory]
-  );
+  const filtered = useMemo(() => {
+    const activeCrate = selectedCrateId
+      ? crates.find((c) => c.id === selectedCrateId) ?? null
+      : null;
+    return getFilteredTracks(tracks, searchQuery, selectedFolder, {
+      favoritesOnly,
+      favoriteIds,
+      crateTrackIds: activeCrate ? activeCrate.trackIds : null,
+      sortBy,
+      playHistory,
+    });
+  }, [
+    tracks,
+    searchQuery,
+    selectedFolder,
+    selectedCrateId,
+    crates,
+    favoritesOnly,
+    favoriteIds,
+    sortBy,
+    playHistory,
+  ]);
 
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const scrollRef = useRef(focusedIndex);

@@ -14,6 +14,7 @@ import {
   TubeCdDeck3D,
 } from './ExtraPlayerDecks3D.tsx';
 import { HeroRig3D } from './HeroRig3D.tsx';
+import { INSPECT_CASE_POS, InspectCase3D } from './InspectCase3D.tsx';
 import { LYRICS_BOARD_POS, LYRICS_BOARD_ROT_Y, LyricsBoard3D } from './LyricsBoard3D.tsx';
 import { RoomEnvironments3D } from './RoomEnvironments3D.tsx';
 import { TurntableDeck3D } from './TurntableDeck3D.tsx';
@@ -24,9 +25,9 @@ function CameraController() {
   const targetLook = useRef(new THREE.Vector3(0, 0.54, 0.3));
   const currentLook = useRef(new THREE.Vector3(0, 0.54, 0.3));
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const { cameraMode, phase, miniWidgetMode } = usePlayerStore.getState();
+    const { cameraMode, phase, miniWidgetMode, inspectTrackId } = usePlayerStore.getState();
     const isPortrait = size.height > size.width;
     const portraitZoom = isPortrait ? Math.min(1.62, Math.max(1.18, (size.height / Math.max(1, size.width)) * 0.86)) : 1;
 
@@ -36,10 +37,19 @@ function CameraController() {
       phase === 'TRANSFERRING_DISC' ||
       phase === 'SEATING_AND_CLOSING';
 
+    // Gentle cinematic idle breathing drift (disabled in lyrics/inspect so text & inspection stay crisp)
+    const t = state.clock.elapsedTime;
+    const idleDriftX = Math.sin(t * 0.42) * 0.055;
+    const idleDriftY = Math.cos(t * 0.34) * 0.028;
+
     if (miniWidgetMode) {
       // Tight centered framing on the spinning 3D turntable / disc inside the 340x340 floating desk widget
       targetPos.current.set(0.12, 1.52, 3.65);
       targetLook.current.set(0.08, -0.58, 1.38);
+    } else if (inspectTrackId) {
+      // Close-up centered studio inspection framing for 360° Flip & Inspect 3D Case
+      targetPos.current.set(0, INSPECT_CASE_POS.y + 0.08, INSPECT_CASE_POS.z + 3.45 * portraitZoom);
+      targetLook.current.set(0, INSPECT_CASE_POS.y, INSPECT_CASE_POS.z);
     } else if (cameraMode === 'lyrics') {
       // Angled 3D perspective looking at the wall-mounted Lyrics Board while the room background shows around it!
       const dist = isPortrait ? 8.2 : 6.15;
@@ -62,10 +72,10 @@ function CameraController() {
       targetPos.current.set(-0.55, 1.98 * (isPortrait ? 1.08 : 1), 6.85 * portraitZoom);
       targetLook.current.set(-0.48, 0.45, 0.95);
     } else if (cameraMode === 'player') {
-      targetPos.current.set(0.18, 1.56 * (isPortrait ? 1.1 : 1), 3.95 * portraitZoom);
+      targetPos.current.set(0.18 + idleDriftX * 0.5, 1.56 * (isPortrait ? 1.1 : 1) + idleDriftY * 0.5, 3.95 * portraitZoom);
       targetLook.current.set(0.18, -0.46, 1.38);
     } else {
-      targetPos.current.set(0.0, 2.02 * (isPortrait ? 1.06 : 1), 7.55 * portraitZoom);
+      targetPos.current.set(idleDriftX, 2.02 * (isPortrait ? 1.06 : 1) + idleDriftY, 7.55 * portraitZoom);
       targetLook.current.set(0.0, 0.62, -0.15);
     }
 
@@ -127,6 +137,47 @@ function StudioBackdrop({ palette, liteMode }: { palette: ScenePalette; liteMode
   );
 }
 
+const DUST_COUNT = 42;
+
+function StudioDustMotes({ color }: { color: string }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const motes = useMemo(
+    () =>
+      Array.from({ length: DUST_COUNT }, (_, i) => ({
+        x: -5.4 + ((i * 2.37) % 10.8),
+        y: -0.4 + ((i * 1.13) % 4.6),
+        z: -2.8 + ((i * 1.49) % 5.6),
+        speed: 0.08 + (i % 5) * 0.028,
+        phase: i * 0.85,
+      })),
+    []
+  );
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (!ref.current) return;
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < DUST_COUNT; i += 1) {
+      const m = motes[i];
+      m.y += m.speed * dt;
+      if (m.y > 4.2) m.y = -0.4;
+      dummy.position.set(m.x + Math.sin(t * 0.6 + m.phase) * 0.14, m.y, m.z);
+      dummy.scale.setScalar(0.65 + Math.sin(t * 1.4 + m.phase) * 0.3);
+      dummy.updateMatrix();
+      ref.current.setMatrixAt(i, dummy.matrix);
+    }
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, DUST_COUNT]}>
+      <sphereGeometry args={[0.018, 6, 6]} />
+      <meshBasicMaterial color={color} transparent opacity={0.34} />
+    </instancedMesh>
+  );
+}
+
 export function NxeStage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const wheelAccumRef = useRef(0);
@@ -134,6 +185,8 @@ export function NxeStage() {
   const stepFocus = usePlayerStore((s) => s.stepFocus);
   const backdropTheme = usePlayerStore((s) => s.backdropTheme);
   const colorMode = usePlayerStore((s) => s.colorMode);
+  const adaptiveLighting = usePlayerStore((s) => s.adaptiveLighting);
+  const adaptiveAccent = usePlayerStore((s) => s.adaptiveAccent);
   const playerStyle = usePlayerStore((s) => s.playerStyle);
   const roomScene = usePlayerStore((s) => s.roomScene);
   const miniWidgetMode = usePlayerStore((s) => s.miniWidgetMode);
@@ -142,8 +195,8 @@ export function NxeStage() {
   const lowGpuFloor = tvMode || mobileMode;
 
   const palette = useMemo(
-    () => getScenePalette(backdropTheme, colorMode),
-    [backdropTheme, colorMode]
+    () => getScenePalette(backdropTheme, colorMode, adaptiveLighting ? adaptiveAccent : null),
+    [backdropTheme, colorMode, adaptiveLighting, adaptiveAccent]
   );
 
   useEffect(() => {
@@ -178,7 +231,7 @@ export function NxeStage() {
       className="stage-container"
       onPointerDown={(e) => {
         const target = e.target as HTMLElement | null;
-        if (target?.closest('.lyrics-board-screen')) return;
+        if (target?.closest('.lyrics-board-screen') || usePlayerStore.getState().inspectTrackId) return;
         if (e.button === 0 || e.pointerType === 'touch') {
           dragStartXRef.current = e.clientX;
         }
@@ -285,6 +338,7 @@ export function NxeStage() {
 
         <CameraController />
         <StudioBackdrop palette={palette} liteMode={lowGpuFloor} />
+        {!lowGpuFloor && <StudioDustMotes color={palette.accentBright} />}
         <RoomEnvironments3D
           roomScene={roomScene}
           palette={palette}
@@ -306,6 +360,7 @@ export function NxeStage() {
           <DiscPlayerDeck3D />
         )}
         <HeroRig3D />
+        {!miniWidgetMode && <InspectCase3D />}
         {!miniWidgetMode && <LyricsBoard3D />}
       </Canvas>
     </div>

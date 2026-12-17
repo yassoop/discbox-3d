@@ -9,6 +9,7 @@ import {
   MicVocal,
   Minimize2,
   Moon,
+  Package,
   PictureInPicture2,
   RefreshCw,
   Search,
@@ -39,6 +40,8 @@ export function TopBar({
   const tracks = usePlayerStore((s) => s.tracks);
   const searchQuery = usePlayerStore((s) => s.searchQuery);
   const selectedFolder = usePlayerStore((s) => s.selectedFolder);
+  const selectedCrateId = usePlayerStore((s) => s.selectedCrateId);
+  const crates = usePlayerStore((s) => s.crates);
   const favoritesOnly = usePlayerStore((s) => s.favoritesOnly);
   const favoriteIds = usePlayerStore((s) => s.favoriteIds);
   const sortBy = usePlayerStore((s) => s.sortBy);
@@ -53,6 +56,7 @@ export function TopBar({
 
   const setSearchQuery = usePlayerStore((s) => s.setSearchQuery);
   const setSelectedFolder = usePlayerStore((s) => s.setSelectedFolder);
+  const setSelectedCrateId = usePlayerStore((s) => s.setSelectedCrateId);
   const toggleFavoritesOnly = usePlayerStore((s) => s.toggleFavoritesOnly);
   const setSortBy = usePlayerStore((s) => s.setSortBy);
   const toggleCameraMode = usePlayerStore((s) => s.toggleCameraMode);
@@ -68,6 +72,14 @@ export function TopBar({
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [tracks]);
 
+  const activeCrateTrackIds = useMemo(
+    () =>
+      selectedCrateId
+        ? crates.find((c) => c.id === selectedCrateId)?.trackIds ?? null
+        : null,
+    [selectedCrateId, crates]
+  );
+
   const filteredCount = useMemo(
     () =>
       getFilteredTracks(tracks, searchQuery, selectedFolder, {
@@ -75,8 +87,18 @@ export function TopBar({
         favoriteIds,
         sortBy,
         playHistory,
+        crateTrackIds: activeCrateTrackIds,
       }).length,
-    [tracks, searchQuery, selectedFolder, favoritesOnly, favoriteIds, sortBy, playHistory]
+    [
+      tracks,
+      searchQuery,
+      selectedFolder,
+      favoritesOnly,
+      favoriteIds,
+      sortBy,
+      playHistory,
+      activeCrateTrackIds,
+    ]
   );
 
   const missingCoverCount = useMemo(
@@ -116,13 +138,14 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Folder + Favorites Filter Pills */}
+      {/* Folder + Favorites + Custom Record Crate Filter Pills */}
       <div className="nxe-folder-pills">
         <button
           type="button"
-          className={`nxe-pill ${selectedFolder === null && !favoritesOnly ? 'active' : ''}`}
+          className={`nxe-pill ${selectedFolder === null && !favoritesOnly && !selectedCrateId ? 'active' : ''}`}
           onClick={() => {
             setSelectedFolder(null);
+            setSelectedCrateId(null);
             if (favoritesOnly) toggleFavoritesOnly();
           }}
         >
@@ -137,6 +160,23 @@ export function TopBar({
           <Star size={12} fill={favoritesOnly ? '#92400e' : 'none'} />
           <span>Favs{favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ''}</span>
         </button>
+        {crates.map((crate) => (
+          <button
+            key={crate.id}
+            type="button"
+            className={`nxe-pill nxe-pill-crate ${selectedCrateId === crate.id ? 'active' : ''}`}
+            onClick={() =>
+              setSelectedCrateId(selectedCrateId === crate.id ? null : crate.id)
+            }
+            title={`Custom 3D Record Crate: ${crate.name}`}
+          >
+            <Package size={12} />
+            <span>
+              {crate.name}
+              {crate.trackIds.length > 0 ? ` (${crate.trackIds.length})` : ''}
+            </span>
+          </button>
+        ))}
         {folderNames.map((name) => (
           <button
             key={name}

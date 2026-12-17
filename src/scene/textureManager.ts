@@ -296,6 +296,135 @@ function createSpineTexture(track: Track): THREE.CanvasTexture {
   return tex;
 }
 
+/**
+ * Generates an authentic Collector's Edition back cover texture for 360° Flip & Inspect mode,
+ * showing track metadata, duration, play count, edition serial number, and a retail barcode.
+ */
+export function createCollectorBackCoverTexture(
+  track: Track,
+  editionIndex: number,
+  totalTracks: number,
+  spins: number
+): THREE.CanvasTexture {
+  const w = 512;
+  const h = 680;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    const hue = hashString(track.id) % 360;
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, `hsl(${hue}, 32%, 14%)`);
+    bg.addColorStop(0.6, `hsl(${(hue + 24) % 360}, 24%, 9%)`);
+    bg.addColorStop(1, '#090c10');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle acoustic concentric rings watermark
+    ctx.strokeStyle = `hsla(${hue}, 70%, 65%, 0.14)`;
+    ctx.lineWidth = 3;
+    for (let r = 80; r <= 280; r += 40) {
+      ctx.beginPath();
+      ctx.arc(w * 0.78, h * 0.34, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Top collector edition header strip
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.fillRect(28, 28, w - 56, 48);
+    ctx.fillStyle = `hsl(${hue}, 85%, 70%)`;
+    ctx.font = '800 18px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('DISCBOX 3D · COLLECTOR ARCHIVE', 44, 59);
+
+    const serial = `#${String(Math.max(1, editionIndex)).padStart(3, '0')} / ${String(Math.max(1, totalTracks)).padStart(3, '0')}`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '800 16px monospace';
+    ctx.fillText(serial, w - 44, 58);
+
+    // Track Title & Artist
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 34px "Segoe UI", system-ui, sans-serif';
+    const titleLines = wrapText(ctx, track.title, w - 72, 3);
+    titleLines.forEach((line, idx) => {
+      ctx.fillText(line, 36, 138 + idx * 42);
+    });
+
+    const afterTitleY = 148 + titleLines.length * 42;
+    ctx.fillStyle = `hsl(${hue}, 82%, 72%)`;
+    ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(track.artist.slice(0, 34), 36, afterTitleY);
+
+    // Metadata specs card
+    const cardY = afterTitleY + 34;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fillRect(32, cardY, w - 64, 195);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(32, cardY, w - 64, 195);
+
+    const mins = Math.floor((track.duration || 0) / 60);
+    const secs = Math.floor((track.duration || 0) % 60);
+    const durText = track.duration > 0 ? `${mins}:${secs.toString().padStart(2, '0')}` : '—';
+    const rows: Array<[string, string]> = [
+      ['ALBUM', (track.album || 'Single Release').slice(0, 26)],
+      ['SHELF FOLDER', (track.folderName || 'Library').slice(0, 26)],
+      ['DURATION', durText],
+      ['TOTAL SPINS', `${spins}×`],
+      ['FORMAT', 'HI-FI DIGITAL STEREO · 44.1 kHz'],
+    ];
+    rows.forEach(([k, v], i) => {
+      const y = cardY + 34 + i * 34;
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.62)';
+      ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(k, 48, y);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(v, 185, y);
+    });
+
+    // Crisp authentic retail barcode at bottom-right
+    const bcX = w - 212;
+    const bcY = h - 122;
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(bcX, bcY, 178, 86);
+    ctx.fillStyle = '#0f172a';
+    let seed = 0;
+    for (let i = 0; i < track.id.length; i += 1) seed = (seed * 31 + track.id.charCodeAt(i)) >>> 0;
+    let curX = bcX + 12;
+    for (let i = 0; i < 36; i += 1) {
+      const bit = (seed >> (i % 24)) & 1;
+      const barW = bit ? 3 : 1.8;
+      if (i % 2 === 0 || bit) {
+        ctx.fillRect(curX, bcY + 10, barW, 54);
+      }
+      curX += barW + 2.1;
+      if (curX > bcX + 164) break;
+    }
+    ctx.font = '700 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`DB3D-${(seed % 900000) + 100000}`, bcX + 89, bcY + 78);
+
+    // Bottom-left audio seal
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.62)';
+    ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('TACTILE 3D MEDIA ARCHIVE', 36, h - 62);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('DRAG TO SPIN 360° · PRESS ESC TO RETURN', 36, h - 40);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function useTrackSpineTexture(
   track: Track | null | undefined,
   disabled = false

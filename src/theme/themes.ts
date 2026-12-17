@@ -651,6 +651,23 @@ const DARK_PALETTES: Record<BackdropTheme, ScenePalette> = {
   },
 };
 
-export function getScenePalette(backdrop: BackdropTheme, mode: ColorMode): ScenePalette {
-  return mode === 'dark' ? DARK_PALETTES[backdrop] : LIGHT_PALETTES[backdrop];
+import type { AdaptiveAccentColors } from './albumColorExtractor.ts';
+
+export function getScenePalette(
+  backdrop: BackdropTheme,
+  mode: ColorMode,
+  adaptiveAccent?: AdaptiveAccentColors | null
+): ScenePalette {
+  const base = mode === 'dark' ? DARK_PALETTES[backdrop] : LIGHT_PALETTES[backdrop];
+  if (!adaptiveAccent) return base;
+  return {
+    ...base,
+    accent: adaptiveAccent.accent,
+    accentBright: adaptiveAccent.accentBright,
+    accentDark: adaptiveAccent.accentDark,
+    horizonArc: adaptiveAccent.accentBright,
+    rimLightColor: adaptiveAccent.accentBright,
+    backGlowColor: adaptiveAccent.accent,
+    lightformerTintA: adaptiveAccent.accentBright,
+  };
 }

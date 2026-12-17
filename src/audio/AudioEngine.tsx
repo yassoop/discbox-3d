@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { resolveAudioUrl } from '../platform/backend.ts';
+import { extractAlbumAccent } from '../theme/albumColorExtractor.ts';
+import { ambientMixer } from './ambientMixer.ts';
 import { demoAudioSynth, isDemoTrackId } from './demoTracks.ts';
+import { EQ_FREQUENCIES } from './eqPresets.ts';
 import {
   audioSpectrumBars,
   resetAudioSpectrum,
@@ -11,6 +14,7 @@ import { usePlayerStore } from '../store/playerStore.ts';
 export function AudioEngine() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
+  const eqFiltersRef = useRef<BiquadFilterNode[]>([]);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const rafRef = useRef<number | null>(null);
   const currentTrackSrcIdRef = useRef<string | null>(null);
@@ -23,6 +27,11 @@ export function AudioEngine() {
   const muted = usePlayerStore((s) => s.muted);
   const seekRequest = usePlayerStore((s) => s.seekRequest);
   const replayNonce = usePlayerStore((s) => s.replayNonce);
+  const eqBands = usePlayerStore((s) => s.eqBands);
+  const rainVolume = usePlayerStore((s) => s.rainVolume);
+  const vinylCrackleVolume = usePlayerStore((s) => s.vinylCrackleVolume);
+  const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt);
+  const adaptiveLighting = usePlayerStore((s) => s.adaptiveLighting);
 
   // Initialize hidden <audio> element once
   useEffect(() => {
@@ -180,7 +189,25 @@ export function AudioEngine() {
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.78;
-      source.connect(analyser);
+
+      // 5-Band Real Graphic Equalizer Chain (60Hz lowshelf -> 230Hz, 910Hz, 3.6kHz peaking -> 12kHz highshelf)
+      const currentBands = usePlayerStore.getState().eqBands;
+      const filters: BiquadFilterNode[] = EQ_FREQUENCIES.map((freq, idx) => {
+        const f = ctx.createBiquadFilter();
+        f.type = idx === 0 ? 'lowshelf' : idx === EQ_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking';
+        f.frequency.value = freq;
+        if (f.type === 'peaking') f.Q.value = 1.1;
+        f.gain.value = currentBands[idx] ?? 0;
+        return f;
+      });
+      eqFiltersRef.current = filters;
+
+      let node: AudioNode = source;
+      for (const f of filters) {
+        node.connect(f);
+        node = f;
+      }
+      node.connect(analyser);
       analyser.connect(ctx.destination);
       ctxRef.current = ctx;
       analyserRef.current = analyser;
@@ -216,7 +243,72 @@ export function AudioEngine() {
     }
   };
 
-  // Accumulate real listening seconds for X360 Disc Wrapped every 5s while playing
+  // Live-update 5-band Web Audio EQ filter gains
+  useEffect(() => {
+    const ctx = ctxRef.current;
+    eqFiltersRef.current.forEach((f, idx) => {
+      const targetGain = eqBands[idx] ?? 0;
+      if (ctx) {
+        f.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.03);
+      } else {
+        f.gain.value = targetGain;
+      }
+    });
+  }, [eqBands]);
+
+  // Cozy Rain on Window + Warm Vinyl Crackle ambient soundscape mixer
+  useEffect(() => {
+    ambientMixer.setLevels(rainVolume, vinylCrackleVolume);
+  }, [rainVolume, vinylCrackleVolume]);
+
+  // Album-Art Adaptive Lighting: sample dominant color from seated track's album cover
+  useEffect(() => {
+    if (!adaptiveLighting || !seatedTrackId) {
+      usePlayerStore.getState().setAdaptiveAccent(null);
+      return;
+    }
+    const track = tracks.find((t) => t.id === seatedTrackId);
+    if (!track?.coverUrl) {
+      usePlayerStore.getState().setAdaptiveAccent(null);
+      return;
+    }
+    let cancelled = false;
+    void extractAlbumAccent(track.coverUrl).then((accent) => {
+      if (!cancelled) {
+        usePlayerStore.getState().setAdaptiveAccent(accent);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [adaptiveLighting, seatedTrackId, tracks]);
+
+  // Sleep Timer with gentle 15-second volume fade-out before pausing
+  useEffect(() => {
+    if (!sleepTimerEndsAt) return;
+    const timer = window.setInterval(() => {
+      const st = usePlayerStore.getState();
+      if (!st.sleepTimerEndsAt) return;
+      const remainingMs = st.sleepTimerEndsAt - Date.now();
+      const audio = audioRef.current;
+      if (remainingMs <= 0) {
+        st.setIsPlaying(false);
+        st.setSleepTimer(null);
+        ambientMixer.setLevels(0, 0);
+        if (audio) audio.volume = st.muted ? 0 : st.volume;
+        return;
+      }
+      if (remainingMs <= 15_000) {
+        const fade = Math.max(0, remainingMs / 15_000);
+        if (audio) audio.volume = (st.muted ? 0 : st.volume) * fade;
+        demoAudioSynth.setVolume((st.muted ? 0 : st.volume) * fade);
+        ambientMixer.setLevels(st.rainVolume * fade, st.vinylCrackleVolume * fade);
+      }
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [sleepTimerEndsAt]);
+
+  // Accumulate real listening seconds for DiscBox Wrapped every 5s while playing
   useEffect(() => {
     if (!isPlaying || !seatedTrackId) return;
     const timer = window.setInterval(() => {
